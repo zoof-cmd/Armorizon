@@ -1,10 +1,10 @@
-# Contributing to Meridian
+# Contributing to Armorizon
 
-Meridian is an unofficial Android port of [Horizon](https://github.com/horizon-rust/horizon), the Rust reimplementation of Minecraft: Java Edition. Most of this repository is Horizon itself, kept close to upstream and synced with it every few days.
+Armorizon is an unofficial Android port of [Horizon](https://github.com/horizon-rust/horizon), the Rust reimplementation of Minecraft: Java Edition. Most of this repository is Horizon itself, kept close to upstream and synced with it every few days.
 
 ## Where a change belongs
 
-- **The game:** the engine, rendering, worlds, gameplay and mods come from Horizon. Send those changes to Horizon ([its contributing guide](https://github.com/horizon-rust/horizon/blob/main/CONTRIBUTING.md)). They reach Meridian with the next sync.
+- **The game:** the engine, rendering, worlds, gameplay and mods come from Horizon. Send those changes to Horizon ([its contributing guide](https://github.com/horizon-rust/horizon/blob/main/CONTRIBUTING.md)). They reach Armorizon with the next sync.
 - **Android:** open a pull request here for the launcher (`crates/horizon-client/src/mobile_launcher/`, `crates/meridian-launcher/`), the Android entry point (`crates/meridian-android/`), touch controls, and packaging (`packaging/android/`).
 
 ## Build and test

@@ -1,4 +1,4 @@
-//! Update checks and release information from Meridian's public channel.
+//! Update checks and release information from Armorizon's public channel.
 
 use super::widgets::{Canvas, HitRect, Tone, draw_button, draw_plate, palette, wrap_lines};
 use super::{ButtonId, MobileLauncher};
@@ -21,7 +21,7 @@ impl MobileLauncher {
     ) {
         let mut action = Some((ButtonId::CheckUpdates, tr("Check again")));
         let message = match self.updates.state() {
-            State::Idle => tr("Check the Meridian release channel for a newer version.").to_owned(),
+            State::Idle => tr("Check the Armorizon release channel for a newer version.").to_owned(),
             State::Checking => {
                 action = None;
                 tr("Checking for updates…").to_owned()
@@ -32,7 +32,7 @@ impl MobileLauncher {
             State::Available(offer) => {
                 action = Some((ButtonId::OpenReleasePage, tr("View release")));
                 trf(
-                    "Meridian {version} is available.",
+                    "Armorizon {version} is available.",
                     &[("version", &offer.version)],
                 )
             }
@@ -53,7 +53,7 @@ impl MobileLauncher {
                 ix,
                 top + pad,
                 palette::text(),
-                tr("Meridian updates"),
+                tr("Armorizon updates"),
             );
             for (i, line) in lines.iter().enumerate() {
                 p.text_line(

@@ -17,7 +17,7 @@ use std::{
 const MANIFEST: &str = include_str!("../assets/launcher-languages.json");
 const SAVED_FILE: &str = "launcher-language.txt";
 const LANG_DIR: &str = "launcher-lang";
-const RAW_BASE: &str = "https://raw.githubusercontent.com/10yukine/Meridian";
+const RAW_BASE: &str = "https://raw.githubusercontent.com/zoof-cmd/Armorizon";
 /// Larger than any language table: a file claiming more is rejected.
 const MAX_FILE: u64 = 1 << 20;
 /// Current Minecraft 26.3 options.txt data version, so a fresh options.txt with `lang:` runs no
@@ -1118,7 +1118,7 @@ mod tests {
 
     #[test]
     fn options_txt_follows_the_chosen_language_without_losing_other_lines() {
-        let root = std::env::temp_dir().join(format!("meridian-lang-opt-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("armorizon-lang-opt-{}", std::process::id()));
         let _ = fs::remove_dir_all(&root);
         fs::create_dir_all(root.join("profiles/modded")).unwrap();
         fs::create_dir_all(root.join("profiles/custom")).unwrap();
@@ -1170,7 +1170,7 @@ mod tests {
 
     #[test]
     fn download_rejects_bad_checksum_and_falls_back_to_english() {
-        let root = std::env::temp_dir().join(format!("meridian-lang-dl-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("armorizon-lang-dl-{}", std::process::id()));
         let _ = fs::remove_dir_all(&root);
         fs::create_dir_all(&root).unwrap();
 

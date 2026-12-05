@@ -4,11 +4,11 @@ version = "0.1.0"
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
-description = "Meridian's Android entry: NativeActivity's android_main starts the game (libmeridian.so)"
+description = "Armorizon's Android entry: NativeActivity's android_main starts the game (libarmorizon.so)"
 publish = false
 
 [lib]
-name = "meridian"
+name = "armorizon"
 crate-type = ["cdylib"]
 
 # Android only: on other targets this builds an empty library. No `controllers` feature (gilrs and

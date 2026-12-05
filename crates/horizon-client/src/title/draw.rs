@@ -154,7 +154,7 @@ impl Title {
                     }
                 }
                 let version = format!(
-                    "Meridian {} (Minecraft {})",
+                    "Armorizon {} (Minecraft {})",
                     crate::launcher_backend::VERSION,
                     horizon_core::VANILLA_VERSION
                 );

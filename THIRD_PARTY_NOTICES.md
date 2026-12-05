@@ -1,5 +1,15 @@
 # Third-party notices
 
+## Meridian and Horizon (this fork's base)
+
+Armorizon is a rebranded fork of [Meridian](https://github.com/10yukine/meridian), Copyright (c)
+2026 Yukine and the Meridian contributors, which is itself a fork of
+[Horizon](https://playhorizon.dev/), Copyright (c) 2026 Ludovic Marie and the Horizon
+contributors. Both are licensed under LGPL-3.0-or-later (see `LICENSE`); the Meridian Android
+entry, launcher, mobile launcher UI, touch controls and packaging in this repository are their
+work, renamed only. The notices below cover the third-party code those projects build on and
+retain their original copyright holders.
+
 ## cap-std / cap-fs-ext
 
 `horizon-client` directly uses `cap-std` and `cap-fs-ext` 3.4.6 from
@@ -475,12 +485,12 @@ Starling's `crates/horizon-client/src/diagnostics.rs` at v0.9.0 (MIT, Copyright 
 and the Horizon contributors), and `packaging/android/java/.../MeridianActivity.java`'s `exitReasons`
 from its Android exit-history report (`diagnostics/exit_reports.rs`).
 
-`packaging/android/java/io/github/u10yukine/meridian/MeridianActivity.java` and
+`packaging/android/java/io/github/zoofcmd/armorizon/ArmorizonActivity.java` and
 `crates/meridian-android/src/activity.rs` adapt the pointer capture, link opening, restart,
 vibration, active DNS server lookup (`dnsServers` / `horizon_protocol::set_name_servers`) and gyroscope of
 Starling's `packaging/android/java/io/github/juanluci/starling/StarlingActivity.java` and its
 `with_activity`, `dns_servers`, `gyroscope`, `take_gyro` and `vibrate` (`crates/horizon-client/src/android.rs`), and
-`packaging/android/java/io/github/u10yukine/meridian/RestartActivity.java` adapts the restart in
+`packaging/android/java/io/github/zoofcmd/armorizon/RestartActivity.java` adapts the restart in
 Starling's `LauncherActivity.java`, at
 [5432370d5736](https://github.com/starling-client/starling/tree/5432370d573642041585c69b40fb045b27133488).
 
@@ -490,7 +500,7 @@ are adapted from Starling's `crates/horizon-client/src/android_control_assets.rs
 `crates/horizon-client-render/src/touch/draw.rs` from its `android_controls.rs`, at the same
 commit. The control artwork itself is Mojang's
 ([bedrock-samples](https://github.com/Mojang/bedrock-samples)): the app downloads it on the phone
-at a pinned revision and checks each file's SHA-256; Meridian never ships it.
+at a pinned revision and checks each file's SHA-256; Armorizon never ships it.
 
 `crates/meridian-launcher/src/ely.rs` and the Ely.by routing in
 `crates/horizon-client-render/src/auth.rs` are adapted from Starling's
@@ -527,13 +537,13 @@ lifecycle and surface/audio suspension fixes from Starling `v0.9.0` (MIT, commit
 (`f5cf0231bc`, MIT, for `first_present_mode` and `loading_frame_due`).
 
 `packaging/android/AndroidManifest.xml` (`VIEW`/`SEND` `.hmod` and `.zip` intent filters)
-and `packaging/android/java/io/github/u10yukine/meridian/MeridianActivity.java` (incoming
+and `packaging/android/java/io/github/zoofcmd/armorizon/ArmorizonActivity.java` (incoming
 intent file staging) adapt the file-opening flow from Starling `v0.9.0` (`AndroidManifest.xml`
 and `LauncherActivity.java`, MIT).
 
 `crates/meridian-android/src/perf.rs` (ADPF performance hint session lifecycle, `AThermal`
 queries, and `ANativeWindow_setFrameRate`), `crates/meridian-android/src/activity.rs`
-(`max_refresh_rate`), and `MeridianActivity.maxRefreshRate` adapt the Android frame-pacing
+(`max_refresh_rate`), and `ArmorizonActivity.maxRefreshRate` adapt the Android frame-pacing
 and thermal integration from Starling `v0.9.0` (`crates/horizon-client/src/android.rs`,
 `crates/horizon-client/src/ha_launcher/device_runtime.rs`, and
 `packaging/android/java/io/github/juanluci/starling/StarlingActivity.java`, MIT).

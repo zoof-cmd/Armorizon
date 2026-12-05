@@ -24,7 +24,7 @@ const EXPORTER_SOURCES: &[(&str, &[u8])] = include!(concat!(env!("OUT_DIR"), "/e
 const MEASURING: u64 = u64::MAX;
 /// A [`fetch_later`] is running: one at a time, and the install cache stays until it's done.
 static LATER: AtomicBool = AtomicBool::new(false);
-/// Where the platform's file picker leaves the chosen skin (`MeridianActivity.pickSkin`).
+/// Where the platform's file picker leaves the chosen skin (`ArmorizonActivity.pickSkin`).
 const PICKED_SKIN: &str = "picked-skin.png";
 /// The game log's end [`Real::game_log`] reads, and the most lines it keeps of it.
 const LOG_TAIL: u64 = 128 * 1024;
@@ -1471,7 +1471,7 @@ fn measure_install_cache(root: &Path, into: &Arc<AtomicU64>) {
 fn stage(state: &Mutex<Setup>, stage: Stage, note: Option<String>) {
     // The device log (logcat stamps it): where setup's time goes.
     eprintln!(
-        "Meridian: setup {stage:?}: {}",
+        "Armorizon: setup {stage:?}: {}",
         note.as_deref().unwrap_or("")
     );
     *state.lock().unwrap() = Setup::Running(Progress {
@@ -1507,7 +1507,7 @@ fn spawn_later(root: PathBuf, cancel: Arc<AtomicBool>) {
                 return;
             }
             if let Err(error) = fetch_later(&root, &cancel) {
-                eprintln!("Meridian: music and languages: {error}");
+                eprintln!("Armorizon: music and languages: {error}");
             }
             LATER.store(false, Relaxed);
         });
@@ -1530,7 +1530,7 @@ fn fetch_later(root: &Path, cancel: &AtomicBool) -> Result<(), String> {
     let assets = mojang::later_assets(&pins.version, &game)?;
     assets.download_later(LATER_JOBS, cancel)?;
     cancelled(cancel)?;
-    let log = |line: &str| eprintln!("Meridian: music and languages: {line}");
+    let log = |line: &str| eprintln!("Armorizon: music and languages: {line}");
     horizon_prepare::sounds(root, Some(&game), &log)?;
     horizon_prepare::languages(root, Some(&game), &log)?;
     drop_asset_objects(&game);
@@ -1548,7 +1548,7 @@ fn drop_asset_objects(game: &Path) {
     if let Err(e) = fs::remove_dir_all(&objects)
         && e.kind() != std::io::ErrorKind::NotFound
     {
-        eprintln!("Meridian: {} not removed: {e}", objects.display());
+        eprintln!("Armorizon: {} not removed: {e}", objects.display());
     }
 }
 
@@ -1710,7 +1710,7 @@ fn prepare(
             output: None,
         };
         let log = |line: &str| {
-            eprintln!("Meridian: prepare: {line}");
+            eprintln!("Armorizon: prepare: {line}");
             if let Setup::Running(progress) = &mut *state.lock().unwrap() {
                 progress.note = Some(line.into());
             }
@@ -1737,7 +1737,7 @@ fn prepare(
     if missing.is_empty() {
         drop_asset_objects(&game);
         if let Err(error) = controls_art::fetch(&made) {
-            eprintln!("Meridian: control artwork: {error}");
+            eprintln!("Armorizon: control artwork: {error}");
         }
         Ok(())
     } else {

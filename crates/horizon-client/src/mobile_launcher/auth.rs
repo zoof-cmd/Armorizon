@@ -133,7 +133,7 @@ impl MobileLauncher {
                 title_x,
                 cy,
                 palette::text(),
-                tr("Sign in to Meridian"),
+                tr("Sign in to Armorizon"),
             );
         }
         cy += title_block;
@@ -579,7 +579,7 @@ impl MobileLauncher {
             SignIn::Failed(_) if not_approved => (
                 tr("Microsoft sign-in isn't available yet"),
                 tr(
-                    "Mojang hasn't approved Meridian's sign-in yet. Play with an offline account until then.",
+                    "Mojang hasn't approved Armorizon's sign-in yet. Play with an offline account until then.",
                 ),
             ),
             SignIn::Failed(err) => (tr("Sign-in failed"), err.as_str()),

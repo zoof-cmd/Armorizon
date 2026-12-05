@@ -73,7 +73,7 @@ pub fn apply_for_this_device(s: &mut Settings) {
     let ram = ram_class(&meminfo);
     apply(ram, s);
     eprintln!(
-        "Meridian: phone defaults for {ram:?} ({} MiB): {:?}, render {}, sim {}, dyn-res {} fps from {}%",
+        "Armorizon: phone defaults for {ram:?} ({} MiB): {:?}, render {}, sim {}, dyn-res {} fps from {}%",
         mem_total_mib(&meminfo).unwrap_or(0),
         s.horizon.preset,
         s.render_distance,

@@ -3,7 +3,7 @@
 //! The touch controls' Bedrock artwork (MCPE look), downloaded from Mojang's own `bedrock-samples`
 //! at a pinned revision and checked file by file: never shipped in the APK or the repository.
 //! The files land in the prepared resources' `textures/gui/bedrock`, where the game's atlas finds
-//! them (`gui/bedrock/...` sprites); without them the controls keep Meridian's own look. Adapted
+//! them (`gui/bedrock/...` sprites); without them the controls keep Armorizon's own look. Adapted
 //! from Starling's `crates/horizon-client/src/android_control_assets.rs` and its
 //! `packaging/android/bedrock-controls.json` at 5432370d5736.
 use crate::downloads::{self, Artifact, Checksum};
@@ -102,7 +102,7 @@ pub(crate) fn rebuild_prepared_cache(resources: &Path) -> io::Result<()> {
     use horizon_core::prepared_files;
     let _guard = CACHE_WRITE.lock().unwrap_or_else(|e| e.into_inner());
     if let Err(error) = prepared_files::write_with_readers(resources, 4) {
-        eprintln!("Meridian: music and languages: cache rebuild failed: {error}");
+        eprintln!("Armorizon: music and languages: cache rebuild failed: {error}");
         match fs::remove_file(resources.join(prepared_files::FILE_NAME)) {
             Err(e) if e.kind() != io::ErrorKind::NotFound => return Err(e),
             _ => {}

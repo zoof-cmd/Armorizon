@@ -73,7 +73,7 @@ pub fn seed_builtin_mods(root: &Path, profile_home: &Path) {
             && let Err(error) = crate::sources::write_file(&target, &bytes)
         {
             eprintln!(
-                "Meridian: cannot write built-in mod {}: {error}",
+                "Armorizon: cannot write built-in mod {}: {error}",
                 target.display()
             );
             continue;
@@ -95,7 +95,7 @@ pub fn seed_builtin_mods(root: &Path, profile_home: &Path) {
             list.serialize().as_bytes(),
         )
     {
-        eprintln!("Meridian: cannot update built-in mod list: {error}");
+        eprintln!("Armorizon: cannot update built-in mod list: {error}");
     }
 }
 
@@ -163,7 +163,7 @@ pub fn drop_prepare_scratch(root: &Path) {
         if let Err(e) = fs::remove_dir_all(&dir)
             && e.kind() != io::ErrorKind::NotFound
         {
-            eprintln!("Meridian: {} not removed: {e}", dir.display());
+            eprintln!("Armorizon: {} not removed: {e}", dir.display());
         }
     }
     for log_name in [
@@ -173,7 +173,7 @@ pub fn drop_prepare_scratch(root: &Path) {
     ] {
         let log_path = local.join(log_name);
         if let Err(e) = remove(&log_path) {
-            eprintln!("Meridian: {} not removed: {e}", log_path.display());
+            eprintln!("Armorizon: {} not removed: {e}", log_path.display());
         }
     }
 }
@@ -217,7 +217,7 @@ pub fn free_install_cache(root: &Path) -> io::Result<()> {
     std::thread::spawn(move || {
         for dir in aside {
             if let Err(e) = fs::remove_dir_all(&dir) {
-                eprintln!("Meridian: {} not removed: {e}", dir.display());
+                eprintln!("Armorizon: {} not removed: {e}", dir.display());
             }
         }
     });
@@ -362,7 +362,7 @@ fn install() -> String {
         .unwrap_or_default()
         .lines()
         .filter_map(|line| line.split_whitespace().last())
-        .find(|path| path.ends_with("/libmeridian.so"))
+        .find(|path| path.ends_with("/libarmorizon.so"))
         .unwrap_or_default()
         .to_owned()
 }
@@ -628,7 +628,7 @@ mod tests {
         assert!(closed_unexpectedly(&root));
         assert!(!closed_unexpectedly(&root));
         // Ended by another install (an update): forgotten, not a crash.
-        fs::write(root.join(RUNNING), "/data/app/~~old==/lib/arm64/libmeridian.so").unwrap();
+        fs::write(root.join(RUNNING), "/data/app/~~old==/lib/arm64/libarmorizon.so").unwrap();
         assert!(!closed_unexpectedly(&root));
         assert!(!root.join(RUNNING).exists());
         fs::remove_dir_all(root).unwrap();
@@ -641,7 +641,7 @@ mod tests {
         fs::create_dir_all(&profile).unwrap();
         let make_hmod = |ver: &str| {
             let manifest = format!(
-                "id = \"meridian_bedrock_hud\"\nname = \"Meridian Bedrock HUD\"\nversion = \"{ver}\"\napi = \"0.2\"\ncapabilities = [\"registries\"]\n"
+                "id = \"meridian_bedrock_hud\"\nname = \"Armorizon Bedrock HUD\"\nversion = \"{ver}\"\napi = \"0.2\"\ncapabilities = [\"registries\"]\n"
             );
             horizon_mod_package::Package::write_files(&manifest, &[]).unwrap()
         };

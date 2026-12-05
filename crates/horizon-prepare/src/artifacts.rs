@@ -983,9 +983,9 @@ fn runs_without(name: &str) -> bool {
         && parts.nth(1).is_some()
 }
 
-/// Meridian: a library of a desktop's native code (`org.lwjgl:lwjgl:3.4.3:natives-linux`,
+/// Armorizon: a library of a desktop's native code (`org.lwjgl:lwjgl:3.4.3:natives-linux`,
 /// `com.mojang:jtracy:1.14.38:natives-linux`). A phone's Java loads none of it (Android's LWJGL
-/// would be its own build), so Meridian's launcher doesn't download them there.
+/// would be its own build), so Armorizon's launcher doesn't download them there.
 pub fn desktop_native(name: &str) -> bool {
     name.split(':')
         .nth(3)

@@ -325,7 +325,7 @@ fn dpad_slides_between_directions_crouches_on_double_tap_and_mirrors() {
     t.update(12, [0.13, 0.76], true, false);
     assert!(t.poll_state().held(Button::RightStick));
     t.clear();
-    // Flying, Bedrock's down button sits under up (Meridian): the D-pad's centre is empty.
+    // Flying, Bedrock's down button sits under up (Armorizon): the D-pad's centre is empty.
     t.vertical_movement = true;
     t.update(13, [0.13, 0.76], true, false);
     assert!(!t.state().held(Button::RightStick));

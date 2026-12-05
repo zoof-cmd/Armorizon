@@ -28,19 +28,19 @@ if ($Release) {
     if ($VersionName -ne $crateVersion) {
         throw "-VersionName $VersionName does not match the launcher version $crateVersion; bump version in crates/meridian-launcher/Cargo.toml first."
     }
-    foreach ($name in 'MERIDIAN_RELEASE_KEYSTORE', 'MERIDIAN_RELEASE_KEY_ALIAS',
-        'MERIDIAN_RELEASE_STORE_PASS', 'MERIDIAN_RELEASE_KEY_PASS') {
+    foreach ($name in 'ARMORIZON_RELEASE_KEYSTORE', 'ARMORIZON_RELEASE_KEY_ALIAS',
+        'ARMORIZON_RELEASE_STORE_PASS', 'ARMORIZON_RELEASE_KEY_PASS') {
         if ([string]::IsNullOrEmpty([Environment]::GetEnvironmentVariable($name))) {
             throw "Set $name before building a release APK."
         }
     }
-    if (!(Test-Path -LiteralPath $env:MERIDIAN_RELEASE_KEYSTORE -PathType Leaf)) {
-        throw 'MERIDIAN_RELEASE_KEYSTORE must point to an existing keystore file.'
+    if (!(Test-Path -LiteralPath $env:ARMORIZON_RELEASE_KEYSTORE -PathType Leaf)) {
+        throw 'ARMORIZON_RELEASE_KEYSTORE must point to an existing keystore file.'
     }
-    $keystore = (Resolve-Path -LiteralPath $env:MERIDIAN_RELEASE_KEYSTORE).Path
+    $keystore = (Resolve-Path -LiteralPath $env:ARMORIZON_RELEASE_KEYSTORE).Path
     # apksigner reads the password values directly from the environment.
-    $signing = @('--ks', $keystore, '--ks-key-alias', $env:MERIDIAN_RELEASE_KEY_ALIAS,
-        '--ks-pass', 'env:MERIDIAN_RELEASE_STORE_PASS', '--key-pass', 'env:MERIDIAN_RELEASE_KEY_PASS')
+    $signing = @('--ks', $keystore, '--ks-key-alias', $env:ARMORIZON_RELEASE_KEY_ALIAS,
+        '--ks-pass', 'env:ARMORIZON_RELEASE_STORE_PASS', '--key-pass', 'env:ARMORIZON_RELEASE_KEY_PASS')
 } elseif ($PSBoundParameters.ContainsKey('VersionCode') -or $PSBoundParameters.ContainsKey('VersionName')) {
     throw '-VersionCode and -VersionName require -Release.'
 }
@@ -76,28 +76,28 @@ if (!$LibraryPath) {
     }
     $previousNdk = $env:ANDROID_NDK_HOME
     $previousClientId = $env:HORIZON_MSA_CLIENT_ID
-    $previousRelease = $env:MERIDIAN_RELEASE
-    $previousWasmStd = $env:MERIDIAN_WASM_STD
-    $previousLogicalZoom = $env:MERIDIAN_BUILTIN_LOGICAL_ZOOM
-    $previousExportersZip = $env:MERIDIAN_EXPORTERS_ZIP
-    $previousBedrockHud = $env:MERIDIAN_BUILTIN_BEDROCK_HUD
+    $previousRelease = $env:ARMORIZON_RELEASE
+    $previousWasmStd = $env:ARMORIZON_WASM_STD
+    $previousLogicalZoom = $env:ARMORIZON_BUILTIN_LOGICAL_ZOOM
+    $previousExportersZip = $env:ARMORIZON_EXPORTERS_ZIP
+    $previousBedrockHud = $env:ARMORIZON_BUILTIN_BEDROCK_HUD
     Push-Location -LiteralPath $root
     try {
         $env:ANDROID_NDK_HOME = $ndk
         # Release builds follow Minecraft's EULA (meridian-launcher RELEASE); dev builds stay open.
-        $env:MERIDIAN_RELEASE = if ($Release) { '1' } else { $null }
-        if ($null -eq $previousClientId) {
-            $env:HORIZON_MSA_CLIENT_ID = 'a3834636-8758-4bc7-9767-35c8ccc9d45d'
-        } elseif ([string]::IsNullOrWhiteSpace($previousClientId)) {
-            Write-Warning 'Microsoft sign-in disabled.'
+        $env:ARMORIZON_RELEASE = if ($Release) { '1' } else { $null }
+        # No Microsoft client ID is shipped: use your own Azure registration by setting
+        # HORIZON_MSA_CLIENT_ID. Without it, Microsoft sign-in stays off and offline/Ely.by work.
+        if ([string]::IsNullOrWhiteSpace($env:HORIZON_MSA_CLIENT_ID)) {
+            Write-Warning 'Microsoft sign-in disabled (no HORIZON_MSA_CLIENT_ID).'
         }
-        # The game's wasm std member and built-in mods are carried in libmeridian.so
+        # The game's wasm std member and built-in mods are carried in libarmorizon.so
         # (crates/meridian-android/build.rs). They are rebuilt with every APK so they match this tree.
         cargo build --locked -p cargo-horizon-mod --target-dir $cargoOutput
         $horizonModTool = Join-Path $cargoOutput 'debug/cargo-horizon-mod.exe'
         $wasmStd = Join-Path $cargoOutput 'horizon-wasm-std.wasm'
         & $horizonModTool wasm-std $wasmStd
-        $env:MERIDIAN_WASM_STD = $wasmStd
+        $env:ARMORIZON_WASM_STD = $wasmStd
 
         $logicalZoomDir = Join-Path $root 'mods/logical-zoom'
         $logicalZoomManifest = Join-Path $logicalZoomDir 'horizon-mod.toml'
@@ -115,7 +115,7 @@ if (!$LibraryPath) {
             }
         }
         Copy-Item -LiteralPath (Join-Path $logicalZoomDir 'target/horizon-mod/logical_zoom.hmod') -Destination $logicalZoom -Force
-        $env:MERIDIAN_BUILTIN_LOGICAL_ZOOM = $logicalZoom
+        $env:ARMORIZON_BUILTIN_LOGICAL_ZOOM = $logicalZoom
 
         $exportersZip = Join-Path $cargoOutput 'exporters.zip'
         if (Test-Path -LiteralPath $exportersZip -PathType Leaf) {
@@ -155,7 +155,7 @@ if (!$LibraryPath) {
             } finally {
                 $archive.Dispose()
             }
-            $env:MERIDIAN_EXPORTERS_ZIP = $exportersZip
+            $env:ARMORIZON_EXPORTERS_ZIP = $exportersZip
         } catch {
             if (Test-Path -LiteralPath $exportersZip -PathType Leaf) {
                 Remove-Item -LiteralPath $exportersZip -Force
@@ -182,20 +182,20 @@ if (!$LibraryPath) {
             }
         }
         Copy-Item -LiteralPath (Join-Path $bedrockHudDir 'target/horizon-mod/meridian_bedrock_hud.hmod') -Destination $bedrockHud -Force
-        $env:MERIDIAN_BUILTIN_BEDROCK_HUD = $bedrockHud
+        $env:ARMORIZON_BUILTIN_BEDROCK_HUD = $bedrockHud
 
         cargo ndk -t arm64-v8a -P 26 build --locked -p meridian-android --profile $Profile --target-dir $cargoOutput
     } finally {
         $env:ANDROID_NDK_HOME = $previousNdk
         $env:HORIZON_MSA_CLIENT_ID = $previousClientId
-        $env:MERIDIAN_RELEASE = $previousRelease
-        $env:MERIDIAN_WASM_STD = $previousWasmStd
-        $env:MERIDIAN_BUILTIN_LOGICAL_ZOOM = $previousLogicalZoom
-        $env:MERIDIAN_EXPORTERS_ZIP = $previousExportersZip
-        $env:MERIDIAN_BUILTIN_BEDROCK_HUD = $previousBedrockHud
+        $env:ARMORIZON_RELEASE = $previousRelease
+        $env:ARMORIZON_WASM_STD = $previousWasmStd
+        $env:ARMORIZON_BUILTIN_LOGICAL_ZOOM = $previousLogicalZoom
+        $env:ARMORIZON_EXPORTERS_ZIP = $previousExportersZip
+        $env:ARMORIZON_BUILTIN_BEDROCK_HUD = $previousBedrockHud
         Pop-Location
     }
-    $LibraryPath = Join-Path $cargoOutput "aarch64-linux-android/$Profile/libmeridian.so"
+    $LibraryPath = Join-Path $cargoOutput "aarch64-linux-android/$Profile/libarmorizon.so"
 }
 
 $library = (Resolve-Path -LiteralPath $LibraryPath).Path
@@ -218,24 +218,24 @@ if (!((& $readelf --dyn-syms --wide $library) -match '\s+GLOBAL\s+DEFAULT\s+\d+\
 if (!$OutputDirectory) { $OutputDirectory = Join-Path $cargoOutput 'android' }
 [IO.Directory]::CreateDirectory($OutputDirectory) | Out-Null
 $out = (Resolve-Path -LiteralPath $OutputDirectory).Path
-$apkName = if ($Release) { 'meridian-release-arm64-v8a.apk' } else { 'meridian-dev-arm64-v8a.apk' }
+$apkName = if ($Release) { 'armorizon-release-arm64-v8a.apk' } else { 'armorizon-dev-arm64-v8a.apk' }
 $apk = Join-Path $out $apkName
 if (!$Release) {
-    $debugKey = Join-Path $HOME '.android/meridian-debug.keystore'
+    $debugKey = Join-Path $HOME '.android/armorizon-debug.keystore'
     if (!(Test-Path -LiteralPath $debugKey -PathType Leaf)) {
         [IO.Directory]::CreateDirectory((Split-Path -Parent $debugKey)) | Out-Null
         keytool -genkeypair -storetype PKCS12 -keystore $debugKey -storepass android -keypass android `
-            -alias meridian-debug -keyalg RSA -keysize 2048 -validity 10000 -dname 'CN=Meridian Debug'
+            -alias armorizon-debug -keyalg RSA -keysize 2048 -validity 10000 -dname 'CN=Armorizon Debug'
     }
-    $signing = @('--ks', $debugKey, '--ks-key-alias', 'meridian-debug',
+    $signing = @('--ks', $debugKey, '--ks-key-alias', 'armorizon-debug',
         '--ks-pass', 'pass:android', '--key-pass', 'pass:android')
 }
 
-$work = [IO.Directory]::CreateTempSubdirectory('meridian-apk-').FullName
+$work = [IO.Directory]::CreateTempSubdirectory('armorizon-apk-').FullName
 $unsigned = Join-Path $work 'unsigned.apk'
 $aligned = Join-Path $work 'aligned.apk'
 $signed = Join-Path $work 'signed.apk'
-$java = Join-Path $work 'libmeridian_java.so'
+$java = Join-Path $work 'libarmorizon_java.so'
 $classes = Join-Path $work 'classes'
 try {
     if ($Release) {
@@ -244,14 +244,14 @@ try {
         # has them next to the APK for reading crash reports.
         $symbols = Join-Path $out 'symbols'
         [IO.Directory]::CreateDirectory($symbols) | Out-Null
-        $named = Join-Path $symbols "libmeridian-$VersionName.so"
+        $named = Join-Path $symbols "libarmorizon-$VersionName.so"
         Copy-Item -LiteralPath $library -Destination $named -Force
-        $library = Join-Path $work 'libmeridian.so'
+        $library = Join-Path $work 'libarmorizon.so'
         & $strip --strip-all -o $library $named
         if ($LASTEXITCODE -ne 0) { throw 'llvm-strip failed.' }
     }
     & $clang (Join-Path $PSScriptRoot 'Java-Launcher.c') -ldl -o $java
-    # MeridianActivity (java/) as classes.dex, with Starling's javac and d8 flags.
+    # ArmorizonActivity (java/) as classes.dex, with Starling's javac and d8 flags.
     $sources = (Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'java') -Recurse -Filter *.java).FullName
     javac --release 8 -nowarn '-Xlint:-options' -classpath $platform -d $classes $sources
     $compiled = (Get-ChildItem -LiteralPath $classes -Recurse -Filter *.class).FullName
@@ -260,13 +260,13 @@ try {
     if ($Release) {
         $xml = [xml](Get-Content -LiteralPath $manifest -Raw)
         $android = 'http://schemas.android.com/apk/res/android'
-        $xml.manifest.SetAttribute('package', 'io.github.u10yukine.meridian')
+        $xml.manifest.SetAttribute('package', 'io.github.zoofcmd.armorizon')
         $null = $xml.manifest.SetAttribute('versionCode', $android, [string]$VersionCode)
         $null = $xml.manifest.SetAttribute('versionName', $android, $VersionName)
-        $null = $xml.manifest.application.SetAttribute('label', $android, 'Meridian')
+        $null = $xml.manifest.application.SetAttribute('label', $android, 'Armorizon')
         $null = $xml.manifest.application.SetAttribute('debuggable', $android, 'false')
         # The diagnostics provider's authority is the package's own (DiagnosticsProvider.java).
-        $null = $xml.manifest.application.provider.SetAttribute('authorities', $android, 'io.github.u10yukine.meridian.diagnostics')
+        $null = $xml.manifest.application.provider.SetAttribute('authorities', $android, 'io.github.zoofcmd.armorizon.diagnostics')
         $manifest = Join-Path $work 'AndroidManifest.xml'
         $xml.Save($manifest)
         if ((Get-Content -LiteralPath $manifest -Raw) -match '\.dev\b') { throw 'The release manifest still names the .dev package.' }
@@ -279,7 +279,7 @@ try {
     $zip = [IO.Compression.ZipFile]::Open($unsigned, [IO.Compression.ZipArchiveMode]::Update)
     try {
         [IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
-            $zip, $library, 'lib/arm64-v8a/libmeridian.so',
+            $zip, $library, 'lib/arm64-v8a/libarmorizon.so',
             [IO.Compression.CompressionLevel]::NoCompression
         ) | Out-Null
         [IO.Compression.ZipFileExtensions]::CreateEntryFromFile(

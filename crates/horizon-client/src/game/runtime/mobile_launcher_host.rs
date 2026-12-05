@@ -1,6 +1,6 @@
 // game-module-cfg: target_os = "android"
 // game-module-visibility: pub
-//! Meridian's launcher on Android (`docs/launcher-spec.md`, "Hand-off"): the launcher screens
+//! Armorizon's launcher on Android (`docs/launcher-spec.md`, "Hand-off"): the launcher screens
 //! (`horizon_client::mobile_launcher`) in a process of their own, before any game starts. Play
 //! writes the hand-off (`launcher_backend::launch`); the platform then starts the app again, and
 //! that process plays.
@@ -146,7 +146,7 @@ pub fn run(root: &std::path::Path) -> Result<bool> {
     ));
     let backend = Real::new(root.to_path_buf());
     eprintln!(
-        "Meridian: launcher backend after {} ms",
+        "Armorizon: launcher backend after {} ms",
         started.elapsed().as_millis()
     );
     let mut screen = MobileLauncher::new(Box::new(backend));
@@ -167,7 +167,7 @@ pub fn run(root: &std::path::Path) -> Result<bool> {
         splashes: Arc::from(""),
     };
     eprintln!(
-        "Meridian: launcher atlas after {} ms",
+        "Armorizon: launcher atlas after {} ms",
         started.elapsed().as_millis()
     );
     let mut host = Host {
@@ -297,7 +297,7 @@ impl Host {
             Ok(true) => {
                 if !std::mem::replace(&mut self.shown, true) {
                     eprintln!(
-                        "Meridian: launcher shown after {} ms",
+                        "Armorizon: launcher shown after {} ms",
                         self.started.elapsed().as_millis()
                     );
                 }
@@ -305,7 +305,7 @@ impl Host {
             // Not shown (the first frame often isn't, nor one in the background): the glyphs
             // it rasterized never reached the atlas, so draw them again next frame.
             Ok(false) => horizon_client::ui_theme::reset_atlas(),
-            Err(e) => eprintln!("Meridian: launcher frame failed: {e}"),
+            Err(e) => eprintln!("Armorizon: launcher frame failed: {e}"),
         }
     }
 
@@ -343,7 +343,7 @@ impl Host {
                 } else if android_runtime::mods_need_compile(&profile_dir) {
                     let compile_dir = profile_dir.clone();
                     match std::thread::Builder::new()
-                        .name("Meridian mod compile".into())
+                        .name("Armorizon mod compile".into())
                         .spawn(move || android_runtime::precompile_mods(&compile_dir))
                     {
                         Ok(job) => {
@@ -355,7 +355,7 @@ impl Host {
                             ));
                         }
                         Err(error) => {
-                            eprintln!("Meridian: mod compile worker not started: {error}");
+                            eprintln!("Armorizon: mod compile worker not started: {error}");
                         }
                     }
                 }
@@ -381,12 +381,12 @@ impl Host {
             }
             Some(Action::OpenUrl(url)) => {
                 if !android_runtime::open_link(&url) {
-                    eprintln!("Meridian: no browser opened the sign-in page");
+                    eprintln!("Armorizon: no browser opened the sign-in page");
                 }
             }
             Some(Action::CopyText(text)) => {
                 if !android_runtime::copy_text(&text) {
-                    eprintln!("Meridian: no clipboard to copy the game log to");
+                    eprintln!("Armorizon: no clipboard to copy the game log to");
                 }
             }
             Some(Action::ExportDiagnostics) => self.start_diagnostics_export(),
@@ -439,11 +439,11 @@ impl Host {
                 horizon_client::ui_theme::reset_atlas();
             }
             Err(error) => {
-                eprintln!("Meridian: no renderer for the pixel font: {error}");
+                eprintln!("Armorizon: no renderer for the pixel font: {error}");
                 if let Some(renderer) = &mut self.renderer
                     && let Err(error) = renderer.recreate_surface()
                 {
-                    eprintln!("Meridian: the launcher's surface did not come back: {error}");
+                    eprintln!("Armorizon: the launcher's surface did not come back: {error}");
                 }
             }
         }
@@ -459,15 +459,15 @@ impl Host {
         let root = self.root.clone();
         let resources = launch::resources_dir(&root);
         let job = std::thread::Builder::new()
-            .name("Meridian game files".into())
+            .name("Armorizon game files".into())
             .spawn(move || {
                 let art = match controls_art::fetch(&resources) {
                     Ok(count) => {
-                        eprintln!("Meridian: control artwork: {count} files");
+                        eprintln!("Armorizon: control artwork: {count} files");
                         true
                     }
                     Err(error) => {
-                        eprintln!("Meridian: control artwork: {error}");
+                        eprintln!("Armorizon: control artwork: {error}");
                         false
                     }
                 };
@@ -477,11 +477,11 @@ impl Host {
                     let started = Instant::now();
                     match controls_art::write_prepared_cache(&resources) {
                         Ok(true) => eprintln!(
-                            "Meridian: launcher wrote horizon-data.bin in {} ms",
+                            "Armorizon: launcher wrote horizon-data.bin in {} ms",
                             started.elapsed().as_millis()
                         ),
                         Ok(false) => {}
-                        Err(error) => eprintln!("Meridian: launcher cache not written: {error}"),
+                        Err(error) => eprintln!("Armorizon: launcher cache not written: {error}"),
                     }
                 }
                 // ~340 MB that only preparing used, rebuilt locally if it runs again.
@@ -490,7 +490,7 @@ impl Host {
         self.game_files = match job {
             Ok(job) => GameFiles::Writing(job),
             Err(error) => {
-                eprintln!("Meridian: game files worker not started: {error}");
+                eprintln!("Armorizon: game files worker not started: {error}");
                 GameFiles::Done
             }
         };
@@ -521,19 +521,19 @@ impl Host {
         }
         let compile_dir = dir;
         match std::thread::Builder::new()
-            .name("Meridian mod precompile".into())
+            .name("Armorizon mod precompile".into())
             .spawn(move || {
                 horizon_threads::idle_current();
                 let started = Instant::now();
                 android_runtime::precompile_mods(&compile_dir);
                 eprintln!(
-                    "Meridian: background mod precompile finished in {} ms",
+                    "Armorizon: background mod precompile finished in {} ms",
                     started.elapsed().as_millis()
                 );
             }) {
             Ok(job) => self.mod_compile = Some(job),
             Err(error) => {
-                eprintln!("Meridian: background mod precompile not started: {error}");
+                eprintln!("Armorizon: background mod precompile not started: {error}");
             }
         }
     }
@@ -566,7 +566,7 @@ impl Host {
         // ponytail: mirrors `Real::export_diagnostics` so ZIP I/O runs off the UI thread without
         // locking `MobileLauncher`'s `Box<dyn Backend>`; unify if `Backend` gains an async export.
         let job = std::thread::Builder::new()
-            .name("Meridian diagnostics".into())
+            .name("Armorizon diagnostics".into())
             .spawn(move || {
                 let extras = if exits.is_empty() {
                     Vec::new()
@@ -660,7 +660,7 @@ impl Host {
         let root = self.root.clone();
         let profile_home = profile_dir(&self.root, &self.screen.backend().selected_profile());
         let job = std::thread::Builder::new()
-            .name("Meridian world export".into())
+            .name("Armorizon world export".into())
             .spawn(move || {
                 files::export_world(&root, &profile_home, &world)
                     .map(|p| FileTransferOutcome::ExportedWorld(p.to_string_lossy().into_owned()))
@@ -708,7 +708,7 @@ impl Host {
             None
         };
         let job = std::thread::Builder::new()
-            .name("Meridian file import".into())
+            .name("Armorizon file import".into())
             .spawn(move || {
                 let res = match kind {
                     ImportKind::World => files::import_world(&src, &profile_dir, &display_name)
@@ -854,7 +854,7 @@ impl Host {
                 let profile_home =
                     profile_dir(&self.root, &self.screen.import_profile(ImportKind::Mod));
                 match std::thread::Builder::new()
-                    .name("Meridian stage probe".into())
+                    .name("Armorizon stage probe".into())
                     .spawn(move || {
                         let display_name = files::read_staged_name(&name_path, "incoming.zip");
                         files::classify_staged_file(&bin, &display_name, &profile_home)
@@ -927,7 +927,7 @@ impl Host {
             Ok(session) => session,
             // The online account isn't ready yet: the launcher says so and stays.
             Err(error) => {
-                eprintln!("Meridian: not playing yet: {error}");
+                eprintln!("Armorizon: not playing yet: {error}");
                 return;
             }
         };
@@ -945,7 +945,7 @@ impl Host {
                 self.play = true;
                 event_loop.exit();
             }
-            Err(error) => eprintln!("Meridian: could not hand the game its profile: {error}"),
+            Err(error) => eprintln!("Armorizon: could not hand the game its profile: {error}"),
         }
     }
 
@@ -1052,16 +1052,16 @@ impl ApplicationHandler for Host {
             if let Some(renderer) = &mut self.renderer
                 && let Err(error) = renderer.resume(size.width, size.height)
             {
-                eprintln!("Meridian: the launcher's surface did not come back: {error}");
+                eprintln!("Armorizon: the launcher's surface did not come back: {error}");
             }
             return;
         }
         eprintln!(
-            "Meridian: launcher window after {} ms",
+            "Armorizon: launcher window after {} ms",
             self.started.elapsed().as_millis()
         );
         let made = event_loop
-            .create_window(Window::default_attributes().with_title("Meridian"))
+            .create_window(Window::default_attributes().with_title("Armorizon"))
             .map_err(Into::into)
             .and_then(|window| {
                 let window = Arc::new(window);
@@ -1077,7 +1077,7 @@ impl ApplicationHandler for Host {
                 Ok((window, renderer))
             });
         eprintln!(
-            "Meridian: launcher renderer after {} ms",
+            "Armorizon: launcher renderer after {} ms",
             self.started.elapsed().as_millis()
         );
         match made {
@@ -1203,7 +1203,7 @@ impl ApplicationHandler for Host {
                 launch::seed_builtin_mods(&self.root, &dir);
                 if android_runtime::mods_need_compile(&dir)
                     && let Ok(job) = std::thread::Builder::new()
-                        .name("Meridian mod compile".into())
+                        .name("Armorizon mod compile".into())
                         .spawn(move || android_runtime::precompile_mods(&dir))
                 {
                     self.play_compile_retried = true;

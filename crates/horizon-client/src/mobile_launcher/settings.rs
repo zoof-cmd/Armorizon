@@ -747,7 +747,7 @@ impl MobileLauncher {
                 (
                     5,
                     tr("Pause in Background"),
-                    tr("Pauses sound and saves when switching away from Meridian."),
+                    tr("Pauses sound and saves when switching away from Armorizon."),
                     opts.pause_in_background,
                 ),
             ];
@@ -1197,7 +1197,7 @@ impl MobileLauncher {
             if let Some(cy) = rows.next(row_h, row_h) {
                 name(ui, cy, row_h, tr("Version"));
                 let version = &format!(
-                    "Meridian {} · Minecraft 26.3",
+                    "Armorizon {} · Minecraft 26.3",
                     crate::launcher_backend::VERSION
                 );
                 value(ui, cy, row_h, Face::Mono, 11.5, version, palette::body());
@@ -1377,7 +1377,7 @@ impl MobileLauncher {
         );
     }
 
-    /// Confirmation modal when a file is opened with or shared to Meridian from Android Files/Downloads.
+    /// Confirmation modal when a file is opened with or shared to Armorizon from Android Files/Downloads.
     #[allow(clippy::too_many_arguments)]
     pub(super) fn draw_pending_open_confirm(
         &self,
@@ -1790,7 +1790,7 @@ impl MobileLauncher {
         let rows_bottom = cta_y - grid_gap_v;
         let row_h = ((rows_bottom - rows_top) / 3.0).floor().max(26.0);
 
-        let version_val = format!("Meridian {} · MC 26.3", crate::launcher_backend::VERSION);
+        let version_val = format!("Armorizon {} · MC 26.3", crate::launcher_backend::VERSION);
         let (files_val, files_col) = match setup {
             Setup::Ready => (tr("Ready"), col_success),
             Setup::Running(_) => (tr("Installing"), palette::accent_star()),

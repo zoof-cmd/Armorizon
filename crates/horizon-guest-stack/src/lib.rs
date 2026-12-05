@@ -225,7 +225,7 @@ pub fn prepare_main() {
 #[cfg(not(target_os = "linux"))]
 fn prepare() -> std::io::Result<()> {
     // Executable link settings reserve the same stack on Windows and macOS; on Android,
-    // Meridian's entry (`meridian-android`) runs the game on a thread from `builder()`.
+    // Armorizon's entry (`meridian-android`) runs the game on a thread from `builder()`.
     inspect_current().map_err(std::io::Error::other)
 }
 

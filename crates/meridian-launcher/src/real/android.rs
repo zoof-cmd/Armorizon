@@ -92,7 +92,7 @@ impl JavaWarm {
                     Ok(()) => WarmState::Done,
                     Err(e) if e == CANCELLED => WarmState::Idle,
                     Err(e) => {
-                        eprintln!("Meridian: background Java warm: {e}");
+                        eprintln!("Armorizon: background Java warm: {e}");
                         WarmState::Failed(e)
                     }
                 };
@@ -101,7 +101,7 @@ impl JavaWarm {
         if let Err(e) = spawned {
             let mut state = self.state.lock().unwrap();
             *state = WarmState::Idle;
-            eprintln!("Meridian: Java warm thread not started: {e}");
+            eprintln!("Armorizon: Java warm thread not started: {e}");
         }
     }
 
@@ -112,7 +112,7 @@ impl JavaWarm {
         progress: ProgressFn,
     ) -> Result<Jdk, String> {
         let native = native_dir()?;
-        let helper = native.join("libmeridian_java.so");
+        let helper = native.join("libarmorizon_java.so");
         if !helper.is_file() || !native.join("libc++_shared.so").is_file() {
             return Err("This APK is missing the installed Java launcher.".into());
         }
@@ -156,7 +156,7 @@ impl JavaWarm {
         }
         // Background warm hadn't started or hit a transient offline state: run cleanly under setup.
         if let WarmState::Failed(err) = &wait_result {
-            eprintln!("Meridian: retrying Java install after warm error: {err}");
+            eprintln!("Armorizon: retrying Java install after warm error: {err}");
         }
         // The retry downloads from zero again: skip the bytes the bar already shows.
         let owed = AtomicU64::new(self.downloaded.swap(0, Relaxed));

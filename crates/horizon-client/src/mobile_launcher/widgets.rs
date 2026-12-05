@@ -56,9 +56,6 @@ pub(super) mod palette {
     pub fn muted() -> u32 {
         color::hex(0xa1a1aa, 255)
     }
-    pub fn logo_gray() -> u32 {
-        color::hex(0x71717a, 255)
-    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -206,300 +203,38 @@ pub(super) fn draw_plate(ui: &mut Canvas<'_, '_>, x: f32, y: f32, w: f32, h: f32
     }
 }
 
-fn cubic_pt(p0: [f32; 2], p1: [f32; 2], p2: [f32; 2], p3: [f32; 2], t: f32) -> [f32; 2] {
-    let u = 1.0 - t;
-    let uu = u * u;
-    let tt = t * t;
-    let uuu = uu * u;
-    let ttt = tt * t;
-    [
-        uuu * p0[0] + 3.0 * uu * t * p1[0] + 3.0 * u * tt * p2[0] + ttt * p3[0],
-        uuu * p0[1] + 3.0 * uu * t * p1[1] + 3.0 * u * tt * p2[1] + ttt * p3[1],
-    ]
-}
 
-/// Exact vector construction of `Meridian Logo/03 North Star.svg` rendered via GPU quads:
-/// white slanted pillar -> sweeping violet cubic-Bezier orbit -> gray slanted pillar -> 4-point star.
-pub(super) fn draw_meridian_north_star(p: &mut Ui, x: f32, y: f32, size: f32) {
+/// Armorizon's mark: an "A" whose crossbar runs past its legs as a horizon line.
+/// Drawn with GPU quads in the same square the old North Star badge used; the shape, not the
+/// colour, carries the meaning.
+pub(super) fn draw_armorizon_mark(p: &mut Ui, x: f32, y: f32, size: f32) {
     let k = p.density / p.batch.scale;
-    // Tightened crop around the SVG artwork inside viewBox (308.1, 313.05, 640, 640).
-    let (vx, vy, vw) = (358.1_f32, 353.05_f32, 540.0_f32);
-    let to_gui = |sx: f32, sy: f32| -> [f32; 2] {
-        [
-            (x + (sx - vx) / vw * size) * k,
-            (y + (sy - vy) / vw * size) * k,
-        ]
-    };
-    let bar_pt = |px: f32, py: f32| -> [f32; 2] {
-        let sx = 628.1 + (px - 628.1) * 0.86;
-        let sy = 633.05 + (py - 633.05) * 0.86;
-        to_gui(sx, sy)
-    };
-
-    // 1. Back white slanted bar (#ffffff)
+    let at = |u: f32, v: f32| -> [f32; 2] { [(x + u * size) * k, (y + v * size) * k] };
+    let accent = palette::accent();
+    let t = 0.115;
+    for (ax, fx) in [(0.5_f32, 0.22_f32), (0.5, 0.78)] {
+        p.batch.fill_quad(
+            p.atlas,
+            [
+                at(ax - t * 0.5, 0.10),
+                at(ax + t * 0.5, 0.10),
+                at(fx + t * 0.5, 0.86),
+                at(fx - t * 0.5, 0.86),
+            ],
+            accent,
+        );
+    }
     p.batch.fill_quad(
         p.atlas,
-        [
-            bar_pt(708.56, 511.685),
-            bar_pt(789.38, 454.625),
-            bar_pt(789.38, 754.415),
-            bar_pt(708.56, 811.475),
-        ],
+        [at(0.12, 0.56), at(0.88, 0.56), at(0.88, 0.66), at(0.12, 0.66)],
         palette::text(),
     );
-
-    // 2. Sweeping violet orbital crescent (#a575f6) — exact SVG cubic Beziers
-    let rad = 52.5_f32.to_radians();
-    let (sin_a, cos_a) = rad.sin_cos();
-    let sweep_pt = |pt: [f32; 2]| -> [f32; 2] {
-        let dx = pt[0] - 628.1;
-        let dy = pt[1] - 609.0;
-        let rx = 628.1 + dx * cos_a - dy * sin_a;
-        let ry = 609.0 + dx * sin_a + dy * cos_a;
-        to_gui(1256.2 - rx, ry + 18.0)
-    };
-    let outer_segs: [([f32; 2], [f32; 2], [f32; 2], [f32; 2]); 4] = [
-        (
-            [567.62, 526.37],
-            [476.06, 510.41],
-            [382.82, 506.21],
-            [368.54, 537.29],
-        ),
-        (
-            [368.54, 537.29],
-            [350.90, 575.09],
-            [474.38, 633.05],
-            [612.98, 667.49],
-        ),
-        (
-            [612.98, 667.49],
-            [745.70, 700.25],
-            [885.14, 689.33],
-            [888.50, 660.77],
-        ),
-        (
-            [888.50, 660.77],
-            [891.86, 630.53],
-            [785.18, 586.85],
-            [684.38, 561.65],
-        ),
-    ];
-    // Return path reversed so outer[seg](t) pairs cleanly with inner[seg](t).
-    let inner_segs: [([f32; 2], [f32; 2], [f32; 2], [f32; 2]); 4] = [
-        (
-            [567.62, 526.37],
-            [480.26, 512.93],
-            [416.42, 520.49],
-            [405.50, 544.85],
-        ),
-        (
-            [405.50, 544.85],
-            [393.74, 570.89],
-            [481.94, 617.09],
-            [609.62, 645.65],
-        ),
-        (
-            [609.62, 645.65],
-            [733.10, 672.53],
-            [860.78, 678.41],
-            [861.62, 648.17],
-        ),
-        (
-            [861.62, 648.17],
-            [862.46, 629.69],
-            [771.74, 595.25],
-            [684.38, 561.65],
-        ),
-    ];
-    let steps = 8usize;
-    for seg in 0..4 {
-        let (o0, o1, o2, o3) = outer_segs[seg];
-        let (i0, i1, i2, i3) = inner_segs[seg];
-        for s in 0..steps {
-            let t0 = s as f32 / steps as f32;
-            let t1 = (s + 1) as f32 / steps as f32;
-            let a = sweep_pt(cubic_pt(o0, o1, o2, o3, t0));
-            let b = sweep_pt(cubic_pt(o0, o1, o2, o3, t1));
-            let c = sweep_pt(cubic_pt(i0, i1, i2, i3, t1));
-            let d = sweep_pt(cubic_pt(i0, i1, i2, i3, t0));
-            p.batch.fill_quad(p.atlas, [a, b, c, d], palette::accent());
-        }
-    }
-
-    // 3. Front gray slanted bar (#706c79)
-    p.batch.fill_quad(
-        p.atlas,
-        [
-            bar_pt(467.18, 454.625),
-            bar_pt(547.64, 511.685),
-            bar_pt(547.64, 811.475),
-            bar_pt(467.18, 754.415),
-        ],
-        palette::logo_gray(),
-    );
-
-    // 4. Concave 4-point North Star sparkle (#a990ff)
-    let star_pt =
-        |pt: [f32; 2]| -> [f32; 2] { to_gui(308.1 + pt[0] * 1.25, 313.05 + pt[1] * 1.25) };
-    let center = star_pt([253.0, 214.0]);
-    let star_arcs: [([f32; 2], [f32; 2], [f32; 2], [f32; 2]); 4] = [
-        (
-            [253.0, 178.0],
-            [256.0, 204.0],
-            [263.0, 210.0],
-            [289.0, 214.0],
-        ),
-        (
-            [289.0, 214.0],
-            [263.0, 218.0],
-            [256.0, 225.0],
-            [253.0, 250.0],
-        ),
-        (
-            [253.0, 250.0],
-            [250.0, 225.0],
-            [242.0, 218.0],
-            [217.0, 214.0],
-        ),
-        (
-            [217.0, 214.0],
-            [242.0, 210.0],
-            [250.0, 204.0],
-            [253.0, 178.0],
-        ),
-    ];
-    let star_steps = 6usize;
-    for (p0, p1, p2, p3) in star_arcs {
-        for s in 0..star_steps {
-            let t0 = s as f32 / star_steps as f32;
-            let t1 = (s + 1) as f32 / star_steps as f32;
-            let a = star_pt(cubic_pt(p0, p1, p2, p3, t0));
-            let b = star_pt(cubic_pt(p0, p1, p2, p3, t1));
-            p.batch
-                .fill_quad(p.atlas, [center, a, b, center], palette::accent_star());
-        }
-    }
 }
 
-/// Pixel-art construction of `Meridian Logo/03 North Star - Pixelated.svg` (`PIXEL_LOGO`),
-/// mapped from viewBox `(2.5, 2.0, 28.0, 28.0)` into `(x, y, size)` via GPU quads.
-pub(super) fn draw_meridian_north_star_pixel(p: &mut Ui, x: f32, y: f32, size: f32) {
-    let k = p.density / p.batch.scale;
-    let (vx, vy, vw) = (2.5_f32, 2.0_f32, 28.0_f32);
-    let rect = |p: &mut Ui, rx: f32, ry: f32, rw: f32, rh: f32, col: u32| {
-        let x0 = (x + (rx - vx) / vw * size) * k;
-        let y0 = (y + (ry - vy) / vw * size) * k;
-        let x1 = (x + (rx + rw - vx) / vw * size) * k;
-        let y1 = (y + (ry + rh - vy) / vw * size) * k;
-        p.batch
-            .fill_quad(p.atlas, [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], col);
-    };
-
-    let gray_hi = color::hex(0x8c8a96, 255);
-    let gray = palette::logo_gray();
-    let gray_lo = color::hex(0x5e5c68, 255);
-    let white = palette::text();
-    let white_lo = color::hex(0xdcd8eb, 255);
-    let star_dark = color::hex(0x734fd1, 255);
-    let star_mid = palette::accent();
-    let star_hi = palette::accent_star();
-    let star_core = color::hex(0xefe8ff, 255);
-    let orbit_deep = color::hex(0x5d3bb0, 255);
-    let orbit_dim = color::hex(0x6b45c7, 255);
-    let orbit_mid = color::hex(0x7e56dc, 255);
-    let orbit_shade = color::hex(0x835be6, 255);
-    let orbit = palette::accent();
-    let orbit_hi = palette::accent_star();
-
-    // Left pillar
-    for (rx, ry, rw, rh, col) in [
-        (9.0, 8.0, 1.0, 12.0, gray_hi),
-        (9.0, 20.0, 1.0, 1.0, gray),
-        (10.0, 9.0, 1.0, 13.0, gray),
-        (11.0, 10.0, 1.0, 13.0, gray),
-        (12.0, 11.0, 1.0, 13.0, gray_lo),
-    ] {
-        rect(p, rx, ry, rw, rh, col);
-    }
-
-    // Right pillar
-    for (rx, ry, rw, rh, col) in [
-        (20.0, 11.0, 1.0, 13.0, white),
-        (21.0, 10.0, 1.0, 13.0, white),
-        (22.0, 9.0, 1.0, 13.0, white),
-        (23.0, 8.0, 1.0, 1.0, white),
-        (23.0, 9.0, 1.0, 12.0, white_lo),
-    ] {
-        rect(p, rx, ry, rw, rh, col);
-    }
-
-    // North star
-    for (rx, ry, rw, rh, col) in [
-        (15.0, 12.0, 1.0, 1.0, star_dark),
-        (17.0, 12.0, 1.0, 1.0, star_dark),
-        (15.0, 14.0, 1.0, 1.0, star_dark),
-        (17.0, 14.0, 1.0, 1.0, star_dark),
-        (16.0, 11.0, 1.0, 1.0, star_mid),
-        (16.0, 15.0, 1.0, 1.0, star_mid),
-        (14.0, 13.0, 1.0, 1.0, star_mid),
-        (18.0, 13.0, 1.0, 1.0, star_mid),
-        (16.0, 12.0, 1.0, 1.0, star_hi),
-        (16.0, 14.0, 1.0, 1.0, star_hi),
-        (15.0, 13.0, 1.0, 1.0, star_hi),
-        (17.0, 13.0, 1.0, 1.0, star_hi),
-        (16.0, 13.0, 1.0, 1.0, star_core),
-    ] {
-        rect(p, rx, ry, rw, rh, col);
-    }
-
-    // Orbit ring
-    for (rx, ry, rw, rh, col) in [
-        (15.0, 10.0, 1.0, 1.0, orbit_deep),
-        (15.0, 9.0, 1.0, 1.0, orbit_mid),
-        (16.0, 8.0, 1.0, 1.0, orbit),
-        (17.0, 6.0, 1.0, 2.0, orbit),
-        (18.0, 5.0, 1.0, 1.0, orbit),
-        (19.0, 4.0, 1.0, 1.0, orbit),
-        (20.0, 3.0, 2.0, 1.0, orbit_hi),
-        (20.0, 4.0, 2.0, 1.0, orbit),
-        (21.0, 5.0, 1.0, 5.0, orbit),
-        (22.0, 5.0, 1.0, 2.0, orbit_hi),
-        (22.0, 7.0, 1.0, 3.0, orbit),
-        (21.0, 10.0, 1.0, 2.0, orbit),
-        (20.0, 12.0, 2.0, 1.0, orbit),
-        (20.0, 13.0, 1.0, 1.0, orbit),
-        (19.0, 14.0, 2.0, 1.0, orbit),
-        (19.0, 15.0, 1.0, 1.0, orbit),
-        (18.0, 16.0, 2.0, 1.0, orbit),
-        (18.0, 17.0, 1.0, 1.0, orbit),
-        (17.0, 18.0, 2.0, 1.0, orbit),
-        (17.0, 19.0, 1.0, 1.0, orbit),
-        (16.0, 20.0, 2.0, 1.0, orbit),
-        (16.0, 21.0, 1.0, 1.0, orbit),
-        (15.0, 22.0, 2.0, 1.0, orbit),
-        (15.0, 23.0, 1.0, 1.0, orbit),
-        (14.0, 24.0, 2.0, 1.0, orbit),
-        (13.0, 25.0, 2.0, 1.0, orbit),
-        (12.0, 26.0, 2.0, 1.0, orbit),
-        (10.0, 27.0, 3.0, 1.0, orbit),
-        (10.0, 28.0, 2.0, 1.0, orbit_shade),
-        (9.0, 24.0, 1.0, 3.0, orbit),
-        (10.0, 23.0, 1.0, 1.0, orbit_shade),
-        (10.0, 22.0, 1.0, 1.0, orbit_dim),
-    ] {
-        rect(p, rx, ry, rw, rh, col);
-    }
-}
-
-/// Framed Meridian North Star logo tile anchored at the top-left of the launcher rail.
-/// The North Star logo in a `size` square, on its own (no plate behind it).
-pub(super) fn draw_north_star_badge(p: &mut Ui, x: f32, y: f32, size: f32) {
-    let pad = (size * 0.08).round();
-    if ui_theme::pixel_font() {
-        draw_meridian_north_star_pixel(p, x + pad, y + pad, size - pad * 2.0);
-    } else {
-        draw_meridian_north_star(p, x + pad, y + pad, size - pad * 2.0);
-    }
+/// Armorizon's mark in a `size` square, on its own (no plate behind it).
+pub(super) fn draw_brand_badge(p: &mut Ui, x: f32, y: f32, size: f32) {
+    let pad = (size * 0.10).round();
+    draw_armorizon_mark(p, x + pad, y + pad, size - pad * 2.0);
 }
 
 /// The rail icons' line, `t` thick from `a` to `b` (UI units), with round ends and joins.

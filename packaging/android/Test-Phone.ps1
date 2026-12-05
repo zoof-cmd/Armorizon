@@ -10,7 +10,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
 $root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
-if (!$Apk) { $Apk = Join-Path $root 'target/android/meridian-dev-arm64-v8a.apk' }
+if (!$Apk) { $Apk = Join-Path $root 'target/android/armorizon-dev-arm64-v8a.apk' }
 $Apk = (Resolve-Path -LiteralPath $Apk).Path
 if (!$env:ANDROID_HOME) { throw 'Set ANDROID_HOME to the Android SDK directory.' }
 $aapt2 = Join-Path $env:ANDROID_HOME 'build-tools/36.0.0/aapt2.exe'
@@ -23,7 +23,7 @@ if ($Resources) {
     $Resources = (Resolve-Path -LiteralPath $Resources).Path
     foreach ($marker in 'horizon-resources.json', 'horizon-prepare.json') {
         if (!(Test-Path -LiteralPath (Join-Path $Resources $marker) -PathType Leaf)) {
-            throw "The resource folder is missing $marker. Prepare it using Meridian's horizon-prepare."
+            throw "The resource folder is missing $marker. Prepare it using Armorizon's horizon-prepare."
         }
     }
     $manifest = Get-Content -Raw -LiteralPath (Join-Path $Resources 'horizon-resources.json') | ConvertFrom-Json
@@ -33,7 +33,7 @@ if ($Resources) {
     $outputVersion = [regex]::Match($prepareSource, '(?m)^pub const OUTPUT_VERSION: u32 = (\d+);')
     if (!$outputVersion.Success -or $stamp.output_version -ne [int]$outputVersion.Groups[1].Value -or
         $manifest.minecraft -cne $lock.minecraft.version) {
-        throw "Expected resources prepared for this Meridian checkout with horizon-prepare."
+        throw "Expected resources prepared for this Armorizon checkout with horizon-prepare."
     }
 }
 
@@ -47,8 +47,8 @@ if ($Resources) {
     adb @device shell run-as $app sh -c "'if test -e $destination; then echo Existing resources left intact. >&2; exit 1; fi'"
     $transferId = [Guid]::NewGuid().ToString('N')
     $staging = "$destination-$transferId"
-    $archive = Join-Path ([IO.Path]::GetTempPath()) "meridian-$transferId.tar"
-    $remoteArchive = "/data/local/tmp/meridian-$transferId.tar"
+    $archive = Join-Path ([IO.Path]::GetTempPath()) "armorizon-$transferId.tar"
+    $remoteArchive = "/data/local/tmp/armorizon-$transferId.tar"
     try {
         tar.exe -cf $archive -C $Resources .
         adb @device push $archive $remoteArchive
@@ -77,14 +77,14 @@ if ($InstallOnly) { return }
 $since = (adb @device shell "date '+%m-%d %H:%M:%S.000'").Trim()
 $startInfo = $null
 try {
-    $startInfo = adb @device shell am start -W -n "$app/io.github.u10yukine.meridian.MeridianActivity"
+    $startInfo = adb @device shell am start -W -n "$app/io.github.zoofcmd.armorizon.ArmorizonActivity"
     $startInfo | Write-Host
     if (!($startInfo -match '^Status: ok\s*$')) { throw 'Android did not report a successful launch.' }
     adb @device shell pidof $app | Out-Null
 } finally {
     $logPath = Join-Path (Split-Path -Parent $Apk) ('phone-' + (Get-Date -Format 'yyyyMMdd-HHmmss-fff') + '.log')
     $startInfo | Set-Content -LiteralPath $logPath -Encoding utf8
-    adb @device logcat -d -T $since -s Meridian RustStdoutStderr RustAndroidGlue AndroidRuntime ActivityTaskManager libc DEBUG |
+    adb @device logcat -d -T $since -s Armorizon RustStdoutStderr RustAndroidGlue AndroidRuntime ActivityTaskManager libc DEBUG |
         Add-Content -LiteralPath $logPath -Encoding utf8
     Write-Host "Startup log: $logPath"
 }

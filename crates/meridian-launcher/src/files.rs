@@ -430,7 +430,7 @@ fn prune_world_exports(dir: &Path, keep: usize) {
     let mut zips = Vec::new();
     for entry in fs::read_dir(dir).into_iter().flatten().flatten() {
         let name = entry.file_name().to_string_lossy().into_owned();
-        if !name.starts_with("meridian-world-") {
+        if !name.starts_with("armorizon-world-") {
             continue;
         }
         if name.ends_with(".zip.part") {
@@ -449,7 +449,7 @@ fn prune_world_exports(dir: &Path, keep: usize) {
 }
 
 /// Zips `<profile_home>/saves/<world_folder>` atomically to
-/// `<root>/exports/meridian-world-<slug>-<unix_secs>.zip`.
+/// `<root>/exports/armorizon-world-<slug>-<unix_secs>.zip`.
 pub fn export_world(
     root: &Path,
     profile_home: &Path,
@@ -486,8 +486,8 @@ pub fn export_world(
         .unwrap_or_default()
         .as_secs();
     let slug = slugify(world_folder, "world");
-    let dest = exports_dir.join(format!("meridian-world-{slug}-{secs}.zip"));
-    let part = exports_dir.join(format!("meridian-world-{slug}-{secs}.zip.part"));
+    let dest = exports_dir.join(format!("armorizon-world-{slug}-{secs}.zip"));
+    let part = exports_dir.join(format!("armorizon-world-{slug}-{secs}.zip.part"));
 
     let write_res = (|| -> io::Result<()> {
         let file = File::create(&part)?;
@@ -510,9 +510,9 @@ pub fn export_world(
 
 const ERR_HNMOD: &str = "Native mods (.hnmod) aren't supported on Android — they require desktop Rust compilation. Use a WebAssembly or content .hmod instead.";
 const ERR_NATIVE_HMOD: &str = "Native-code mods aren't supported on Android — they require desktop Rust compilation. Only WebAssembly and content .hmod mods run on phones.";
-const ERR_SMOD: &str = "Sunrise mods (.smod) aren't compatible with Meridian. Only Horizon WebAssembly and content .hmod mods work.";
+const ERR_SMOD: &str = "Sunrise mods (.smod) aren't compatible with Armorizon. Only Horizon WebAssembly and content .hmod mods work.";
 const ERR_JAR: &str =
-    "Java mods (.jar) aren't supported — Meridian runs Horizon WebAssembly and content .hmod mods.";
+    "Java mods (.jar) aren't supported — Armorizon runs Horizon WebAssembly and content .hmod mods.";
 const ERR_NESTED_MANIFEST: &str = "Invalid .hmod layout: horizon-mod.toml must be at the root of the archive, not inside a subfolder.";
 
 /// Identity of a locally imported `.hmod` (for syncing launcher profile state and UI).
@@ -666,7 +666,7 @@ pub fn import_mod(
 }
 
 /// Inspects a staged incoming file (`VIEW`/`SEND` intent) and determines whether it is a valid
-/// Meridian world, resource pack, shader pack, `.hmod` mod, or Pojav/Amethyst touch layout JSON.
+/// Armorizon world, resource pack, shader pack, `.hmod` mod, or Pojav/Amethyst touch layout JSON.
 /// `profile_home` is the profile it would be imported into (to tell a mod that replaces one).
 pub fn classify_staged_file(
     path: &Path,
@@ -907,9 +907,9 @@ mod tests {
         fs::create_dir_all(&exports).unwrap();
         let base = SystemTime::now();
         for (i, name) in [
-            "meridian-world-a-1.zip",
-            "meridian-world-a-2.zip",
-            "meridian-world-a-3.zip",
+            "armorizon-world-a-1.zip",
+            "armorizon-world-a-2.zip",
+            "armorizon-world-a-3.zip",
         ]
         .iter()
         .enumerate()
@@ -918,7 +918,7 @@ mod tests {
             file.set_modified(base + std::time::Duration::from_secs(i as u64))
                 .unwrap();
         }
-        fs::write(exports.join("meridian-world-a-4.zip.part"), b"half").unwrap();
+        fs::write(exports.join("armorizon-world-a-4.zip.part"), b"half").unwrap();
         fs::write(exports.join("other.txt"), b"mine").unwrap();
         prune_world_exports(&exports, 1);
         let mut left: Vec<_> = fs::read_dir(&exports)
@@ -926,7 +926,7 @@ mod tests {
             .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
             .collect();
         left.sort();
-        assert_eq!(left, ["meridian-world-a-3.zip", "other.txt"]);
+        assert_eq!(left, ["armorizon-world-a-3.zip", "other.txt"]);
 
         let profile = root.join("profile");
         fs::create_dir_all(profile.join("saves/.import-0123/region")).unwrap();
@@ -956,7 +956,7 @@ mod tests {
                 .file_name()
                 .unwrap()
                 .to_string_lossy()
-                .starts_with("meridian-world-my-world-")
+                .starts_with("armorizon-world-my-world-")
         );
 
         let profile2 = root.join("profile2");

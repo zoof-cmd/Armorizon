@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Ludovic Marie and the Horizon contributors.
 // SPDX-License-Identifier: MIT
-package io.github.u10yukine.meridian;
+package io.github.zoofcmd.armorizon;
 
 import android.app.Activity;
 import android.content.Intent;
@@ -10,7 +10,7 @@ import android.os.SystemClock;
 import java.io.File;
 
 /**
- * In a process of its own: waits for the app's process to end, then starts MeridianActivity in a
+ * In a process of its own: waits for the app's process to end, then starts ArmorizonActivity in a
  * fresh one. The launcher and the game each run in their own process (winit makes one event loop
  * per process), so every switch between them comes through here. Adapted from Starling's
  * LauncherActivity (packaging/android/java) at 5432370d5736.
@@ -31,7 +31,7 @@ public class RestartActivity extends Activity {
             if (alive(pid)) {
                 Process.killProcess(pid);
             }
-            startActivity(new Intent(this, MeridianActivity.class)
+            startActivity(new Intent(this, ArmorizonActivity.class)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
             runOnUiThread(() -> {
                 finish();

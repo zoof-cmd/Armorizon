@@ -1,4 +1,4 @@
-//! Microsoft device-code exchange adapted from Meridian's desktop launcher (launcher/src/account.rs).
+//! Microsoft device-code exchange adapted from Armorizon's desktop launcher (launcher/src/account.rs).
 use serde_json::{Value, json};
 use std::net::{SocketAddr, ToSocketAddrs};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};

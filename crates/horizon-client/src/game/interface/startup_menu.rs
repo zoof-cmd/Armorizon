@@ -54,9 +54,9 @@ pub(super) struct StartupMenu {
     /// Browse mods' worker (`mod_browser`).
     mod_jobs: super::mod_browser::Jobs,
     perf: horizon_client::telemetry::Session,
-    /// Meridian: true while dispatching a synthetic `MouseWheel` from a finger drag.
+    /// Armorizon: true while dispatching a synthetic `MouseWheel` from a finger drag.
     touch_scrolling: bool,
-    /// Meridian: single-finger tap/drag/scroll state for the startup title & options screens.
+    /// Armorizon: single-finger tap/drag/scroll state for the startup title & options screens.
     #[cfg(any(target_os = "android", target_os = "ios"))]
     touch_finger: horizon_client_render::touch::MenuFinger,
     #[cfg(any(target_os = "android", target_os = "ios"))]

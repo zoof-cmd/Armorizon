@@ -7,7 +7,7 @@
 //! (`meridian_launcher::controls_art`) the gameplay controls take the MCPE look, the default; the
 //! sprite choice is adapted from Starling's `crates/horizon-client-render/src/android_controls.rs`
 //! at 5432370d5736. Otherwise buttons use the resource pack's own button sprite (`widget/button`,
-//! highlighted while held) with a short label, and movement Meridian's geometric tiles.
+//! highlighted while held) with a short label, and movement Armorizon's geometric tiles.
 use super::{Control, Mode, Placement, Role, TouchControls, layout};
 use crate::gamepad::{Button, PadState};
 use crate::hud::{HudAtlas, HudBatch, rgba};
@@ -38,12 +38,12 @@ impl TouchControls {
             }
             let bounds = square(b, p.center, p.size);
             let rect = p.rect(self.aspect());
-            // Meridian: only a finger that landed on the control presses it (and while it is
+            // Armorizon: only a finger that landed on the control presses it (and while it is
             // still over it), not a look finger sliding across.
             let pressed = self.held(control, &state) || self.pressed_by_finger(control, rect);
             self.draw_control(b, a, control, bounds, pressed, color);
         }
-        // Meridian: the player's key buttons, over the built-in controls.
+        // Armorizon: the player's key buttons, over the built-in controls.
         if !self.auxiliary_only {
             for (i, key) in self.settings.mode_keys().iter().enumerate() {
                 let Some(p) = self.key_place(i) else { continue };
@@ -70,14 +70,14 @@ impl TouchControls {
         }
     }
 
-    /// Meridian: the button that closes an open inventory, where the layout puts it.
+    /// Armorizon: the button that closes an open inventory, where the layout puts it.
     pub fn draw_close(&self, b: &mut HudBatch, a: &HudAtlas) {
         let p = self.close_place();
         let color = rgba(255, 255, 255, alpha(p.opacity));
         key_button(b, a, square(b, p.center, p.size), "x", false, false, color);
     }
 
-    /// Meridian: the switch beside the close button that makes a tap in an inventory a Shift-click
+    /// Armorizon: the switch beside the close button that makes a tap in an inventory a Shift-click
     /// (quick move), shown pressed while on.
     pub fn draw_quick_move(&self, b: &mut HudBatch, a: &HudAtlas, on: bool) {
         let p = self.quick_move_place();
@@ -212,7 +212,7 @@ impl TouchControls {
     }
 }
 
-/// Draws movement for gameplay and the layout preview, with Meridian tiles as the fallback.
+/// Draws movement for gameplay and the layout preview, with Armorizon tiles as the fallback.
 pub(super) fn draw_movement(
     b: &mut HudBatch,
     a: &HudAtlas,
@@ -290,7 +290,7 @@ fn mcpe_movement(
                 mcpe_sprite(b, a, &name, pressed, cell_at, color);
             }
         } else if axis[0].abs() > 0.2 {
-            // Meridian: left or right held shows that column's diagonals, as Bedrock does.
+            // Armorizon: left or right held shows that column's diagonals, as Bedrock does.
             let (column, side) = if axis[0] < 0.0 { (0.0, "left") } else { (2.0, "right") };
             for (row, prefix) in [(0.0, "up"), (2.0, "down")] {
                 let name = format!("controls/{prefix}_{side}");
@@ -359,7 +359,7 @@ fn draw_top_icon(
     true
 }
 
-/// Bedrock's icon buttons (Meridian): the top row as Bedrock's framed icons in its `gui.png`
+/// Bedrock's icon buttons (Armorizon): the top row as Bedrock's framed icons in its `gui.png`
 /// (the figure, as its emote button, for the camera's perspective), the touch settings and swap
 /// hands from `key_icons` in the same frame, and the inventory as the composited Bedrock-style
 /// hotbar cell (falling back to Bedrock's `gui.png` hotbar cell with `ui/more-dots`).
@@ -416,7 +416,7 @@ fn gui_region(b: &mut HudBatch, a: &HudAtlas, source: [f32; 4], to: [f32; 4], co
     sprite_region(b, a, "gui/bedrock/gui", source, to, color)
 }
 
-/// Meridian: the texels `[sx, sy, sw, sh]` of sprite `name` drawn over `[x, y, w, h]`.
+/// Armorizon: the texels `[sx, sy, sw, sh]` of sprite `name` drawn over `[x, y, w, h]`.
 fn sprite_region(
     b: &mut HudBatch,
     a: &HudAtlas,
@@ -451,7 +451,7 @@ fn sprite_region_inset(
     true
 }
 
-/// Meridian: a key button the player added, or the close button: Bedrock's jump button without its
+/// Armorizon: a key button the player added, or the close button: Bedrock's jump button without its
 /// icon (each of its texels drawn once, as the button is translucent) and `label` in the icon's
 /// place, black, or light grey and a texel lower when pressed, as Bedrock's icons are. Without
 /// Bedrock's art, the labelled button. `icon`: `label` names a key, whose label sprite

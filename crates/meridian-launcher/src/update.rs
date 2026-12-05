@@ -1,4 +1,4 @@
-//! Read-only checks of Meridian's public release channel. Installation remains with Android.
+//! Read-only checks of Armorizon's public release channel. Installation remains with Android.
 
 use std::{
     io::Read,
@@ -6,9 +6,9 @@ use std::{
     time::Duration,
 };
 
-const CHANNEL: &str = "https://api.github.com/repos/10yukine/Meridian/releases/latest";
-const RELEASE_PAGE: &str = "https://github.com/10yukine/Meridian/releases/tag/";
-const APK: &str = "meridian-release-arm64-v8a.apk";
+const CHANNEL: &str = "https://api.github.com/repos/zoof-cmd/Armorizon/releases/latest";
+const RELEASE_PAGE: &str = "https://github.com/zoof-cmd/Armorizon/releases/tag/";
+const APK: &str = "armorizon-release-arm64-v8a.apk";
 const MAX_REPLY: u64 = 1024 * 1024;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -68,14 +68,14 @@ fn check_url(url: &str, current: &str) -> State {
         .build();
     let response = match agent
         .get(url)
-        .set("User-Agent", "Meridian-launcher")
+        .set("User-Agent", "Armorizon-launcher")
         .set("Accept", "application/vnd.github+json")
         .call()
     {
         Ok(response) => response,
         Err(ureq::Error::Status(404, _)) => return State::NoRelease,
         Err(_) => {
-            return State::Unavailable("Could not check Meridian releases. Try again later.".into());
+            return State::Unavailable("Could not check Armorizon releases. Try again later.".into());
         }
     };
     let mut body = Vec::new();
@@ -108,7 +108,7 @@ fn version(text: &str) -> Option<[u64; 3]> {
 
 fn release_state(body: &[u8], current: &str) -> State {
     let invalid =
-        || State::Unavailable("Meridian release information is invalid or unsupported.".into());
+        || State::Unavailable("Armorizon release information is invalid or unsupported.".into());
     let Ok(data) = serde_json::from_slice::<serde_json::Value>(body) else {
         return invalid();
     };

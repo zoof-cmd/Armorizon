@@ -235,7 +235,7 @@ impl Game<'_> {
             } else {
                 None
             };
-            // Android has no pointer grab for winit; Meridian's input hook delivers a mouse's
+            // Android has no pointer grab for winit; Armorizon's input hook delivers a mouse's
             // relative motion anyway, so the game holds the pointer as if grabbed.
             self.captured = self.capture_mode.is_some() || cfg!(target_os = "android");
             // Windows already warped above, inside the clip's own position.
@@ -278,7 +278,7 @@ impl Game<'_> {
         if !self.internal_grab() {
             window.set_cursor_visible(!self.captured);
         }
-        // Meridian: Android holds a mouse as the activity's pointer capture (winit can't).
+        // Armorizon: Android holds a mouse as the activity's pointer capture (winit can't).
         #[cfg(target_os = "android")]
         if self.captured != was_grabbed {
             horizon_client_render::android_runtime::capture_pointer(self.captured);

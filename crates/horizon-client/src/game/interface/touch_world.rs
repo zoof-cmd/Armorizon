@@ -3,7 +3,7 @@
 // Starling contributors. Copyright (c) 2026 Ludovic Marie and the Horizon contributors, under the
 // same MIT license as Horizon (LICENSE at the repository root).
 
-//! Meridian: the touch controls act on the world where the finger is. A short tap attacks the
+//! Armorizon: the touch controls act on the world where the finger is. A short tap attacks the
 //! entity under it, or uses the hand on the block (places a block); a hold mines the block, or
 //! uses the held item (eats, draws a bow) or the entity (a boat, a villager's trades).
 #![cfg(any(target_os = "android", target_os = "ios"))]
@@ -45,7 +45,7 @@ impl Game<'_> {
         if wanted != self.pad.touch_gyro_on {
             let started = android_runtime::gyroscope(wanted);
             if wanted && !started {
-                log::info!("Meridian: no gyroscope to aim with");
+                log::info!("Armorizon: no gyroscope to aim with");
                 self.pad.touch_gyro_missing = true;
                 return;
             }
@@ -177,7 +177,7 @@ impl Game<'_> {
                 || self.touch_item_held_use()
                 || self.touch_entity_accepts_use())
         {
-            // Meridian: one use per hold. A held use repeats every 4 ticks (a rod would cast and
+            // Armorizon: one use per hold. A held use repeats every 4 ticks (a rod would cast and
             // reel straight back in), so it lets go after 2 unless an item is in use (eating, a
             // drawn bow, a raised shield), which keeps it down until the finger lifts.
             let since = *self.pad.touch_use_since.get_or_insert(self.ticks);
@@ -265,7 +265,7 @@ impl Game<'_> {
             let Some(info) = self.items().get(&stack.item) else {
                 return false;
             };
-            // Seeds act as blocks (Meridian): a tap plants them, a hold breaks.
+            // Seeds act as blocks (Armorizon): a tap plants them, a hold breaks.
             super::remote::item_has_use(info)
                 || info.bundle
                 || matches!(

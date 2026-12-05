@@ -3,7 +3,7 @@
 // and the Starling contributors. Copyright (c) 2026 Ludovic Marie and the Horizon contributors,
 // under the same MIT license as Horizon (LICENSE at the repository root).
 // SPDX-License-Identifier: MIT
-package io.github.u10yukine.meridian;
+package io.github.zoofcmd.armorizon;
 
 import android.app.ActivityManager;
 import android.app.ApplicationExitInfo;
@@ -53,12 +53,12 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * The game runs in libmeridian.so (NativeActivity); this only does what the NDK cannot: hides the
+ * The game runs in libarmorizon.so (NativeActivity); this only does what the NDK cannot: hides the
  * system bars, and captures the mouse. The game calls the public methods from its own thread
  * (meridian-android's activity.rs). Adapted from Starling's StarlingActivity
  * (packaging/android/java) at 5432370d5736.
  */
-public class MeridianActivity extends NativeActivity {
+public class ArmorizonActivity extends NativeActivity {
     /** The game holds the mouse (capturePointer); on the UI thread only. */
     private boolean pointerWanted;
 
@@ -77,8 +77,8 @@ public class MeridianActivity extends NativeActivity {
     private static final int MAX_DISPLAY_NAME = 96;
     /** One copy at a time: two stagings would share the same .part and .name files. */
     private static final ExecutorService importCopier = Executors.newSingleThreadExecutor();
-    private static final String STATE_IMPORT_DEST = "meridian.pendingImportDest";
-    private static final String STATE_IMPORT_MAX_BYTES = "meridian.pendingImportMaxBytes";
+    private static final String STATE_IMPORT_DEST = "armorizon.pendingImportDest";
+    private static final String STATE_IMPORT_MAX_BYTES = "armorizon.pendingImportMaxBytes";
     private volatile String pendingImportDest;
     private volatile long pendingImportMaxBytes;
 
@@ -155,7 +155,7 @@ public class MeridianActivity extends NativeActivity {
             if (gameRunning) {
                 runOnUiThread(() -> Toast.makeText(
                         this,
-                        "Staged '" + name + "' — return to the Meridian launcher to confirm import",
+                        "Staged '" + name + "' — return to the Armorizon launcher to confirm import",
                         Toast.LENGTH_LONG).show());
             }
         });
@@ -171,7 +171,7 @@ public class MeridianActivity extends NativeActivity {
         try (OutputStream out = new FileOutputStream(errPart)) {
             out.write(message.getBytes(StandardCharsets.UTF_8));
         } catch (Exception e) {
-            Log.w("Meridian", "Could not write import error", e);
+            Log.w("Armorizon", "Could not write import error", e);
             errPart.delete();
             try {
                 new File(getFilesDir(), dest + ".cancelled").createNewFile();
@@ -201,7 +201,7 @@ public class MeridianActivity extends NativeActivity {
         // Only content:// is read: a file:// URI would let another app make this one copy its own
         // private files.
         if (!"content".equals(uri.getScheme())) {
-            Log.w("Meridian", "Ignoring a non-content import URI");
+            Log.w("Armorizon", "Ignoring a non-content import URI");
             if (writeCancelMarker) {
                 writeImportError(
                         dest,
@@ -223,7 +223,7 @@ public class MeridianActivity extends NativeActivity {
                     }
                 }
             } catch (Exception e) {
-                Log.w("Meridian", "Could not query display name", e);
+                Log.w("Armorizon", "Could not query display name", e);
             }
             if (displayName.codePointCount(0, displayName.length()) > MAX_DISPLAY_NAME) {
                 displayName = displayName.substring(0, displayName.offsetByCodePoints(0, MAX_DISPLAY_NAME));
@@ -251,7 +251,7 @@ public class MeridianActivity extends NativeActivity {
                     total += chunk;
                 }
             } catch (Exception e) {
-                Log.w("Meridian", "Could not copy chosen import", e);
+                Log.w("Armorizon", "Could not copy chosen import", e);
                 part.delete();
                 if (writeCancelMarker) {
                     String reason = e.getMessage();
@@ -265,7 +265,7 @@ public class MeridianActivity extends NativeActivity {
             try (OutputStream out = new FileOutputStream(nameFile)) {
                 out.write(displayName.getBytes(StandardCharsets.UTF_8));
             } catch (Exception e) {
-                Log.w("Meridian", "Could not write import display name", e);
+                Log.w("Armorizon", "Could not write import display name", e);
             }
             if (!part.renameTo(target)) {
                 part.delete();
@@ -410,7 +410,7 @@ public class MeridianActivity extends NativeActivity {
         runOnUiThread(() -> {
             ClipboardManager clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
             if (clipboard != null) {
-                clipboard.setPrimaryClip(ClipData.newPlainText("Meridian game log", text));
+                clipboard.setPrimaryClip(ClipData.newPlainText("Armorizon game log", text));
             }
         });
     }
@@ -456,7 +456,7 @@ public class MeridianActivity extends NativeActivity {
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         // setClipData returns nothing, so it can't sit in the chain above.
         send.setClipData(ClipData.newRawUri(file.getName(), uri));
-        String title = file.getName().startsWith("meridian-world-")
+        String title = file.getName().startsWith("armorizon-world-")
                 ? "Share world"
                 : "Share diagnostics";
         final Intent chooser = Intent.createChooser(send, title)
@@ -465,7 +465,7 @@ public class MeridianActivity extends NativeActivity {
             try {
                 startActivity(chooser);
             } catch (ActivityNotFoundException | SecurityException e) {
-                Log.w("Meridian", "No share target opened", e);
+                Log.w("Armorizon", "No share target opened", e);
             }
         });
         return true;
@@ -484,7 +484,7 @@ public class MeridianActivity extends NativeActivity {
             try {
                 startActivityForResult(pick, PICK_SKIN);
             } catch (ActivityNotFoundException | SecurityException e) {
-                Log.w("Meridian", "No file picker opened", e);
+                Log.w("Armorizon", "No file picker opened", e);
             }
         });
         return true;
@@ -509,14 +509,14 @@ public class MeridianActivity extends NativeActivity {
             try {
                 startActivityForResult(pick, PICK_IMPORT);
             } catch (ActivityNotFoundException | SecurityException e) {
-                Log.w("Meridian", "No file picker opened", e);
+                Log.w("Armorizon", "No file picker opened", e);
                 writeImportError(destName, "No file picker could be opened on this device.");
             }
         });
         return true;
     }
 
-    /** Copies a saved PNG screenshot into Android's Pictures/Meridian gallery (API 29+). */
+    /** Copies a saved PNG screenshot into Android's Pictures/Armorizon gallery (API 29+). */
     public boolean saveScreenshot(final String path) {
         if (Build.VERSION.SDK_INT < 29 || path == null || path.isEmpty()) {
             return false;
@@ -530,7 +530,7 @@ public class MeridianActivity extends NativeActivity {
             values.put(MediaStore.Images.Media.DISPLAY_NAME, src.getName());
             values.put(MediaStore.Images.Media.MIME_TYPE, "image/png");
             values.put(MediaStore.Images.Media.RELATIVE_PATH,
-                    Environment.DIRECTORY_PICTURES + "/Meridian");
+                    Environment.DIRECTORY_PICTURES + "/Armorizon");
             values.put(MediaStore.Images.Media.IS_PENDING, 1);
             Uri uri = null;
             try {
@@ -554,7 +554,7 @@ public class MeridianActivity extends NativeActivity {
                 done.put(MediaStore.Images.Media.IS_PENDING, 0);
                 getContentResolver().update(uri, done, null, null);
             } catch (Exception e) {
-                Log.w("Meridian", "Could not save screenshot to gallery", e);
+                Log.w("Armorizon", "Could not save screenshot to gallery", e);
                 if (uri != null) {
                     try {
                         getContentResolver().delete(uri, null, null);
@@ -575,7 +575,7 @@ public class MeridianActivity extends NativeActivity {
     public void vibrate(long[] timings, int[] amplitudes) {
         try {
             Vibrator motor = motor();
-            Log.d("MeridianHaptics", "vibrate steps=" + timings.length);
+            Log.d("ArmorizonHaptics", "vibrate steps=" + timings.length);
             if (motor == null || !motor.hasVibrator() || timings.length == 0) {
                 return;
             }
@@ -591,7 +591,7 @@ public class MeridianActivity extends NativeActivity {
                 motor.vibrate(VibrationEffect.createWaveform(new long[] {0, total}, -1));
             }
         } catch (RuntimeException e) {
-            Log.w("Meridian", "Could not vibrate", e);
+            Log.w("Armorizon", "Could not vibrate", e);
         }
     }
 
@@ -617,7 +617,7 @@ public class MeridianActivity extends NativeActivity {
                 return;
             }
             Vibrator motor = motor();
-            Log.d("MeridianHaptics", "tick");
+            Log.d("ArmorizonHaptics", "tick");
             if (motor == null || !motor.hasVibrator()) {
                 return;
             }
@@ -625,7 +625,7 @@ public class MeridianActivity extends NativeActivity {
                     ? VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK)
                     : VibrationEffect.createOneShot(15, VibrationEffect.DEFAULT_AMPLITUDE));
         } catch (RuntimeException e) {
-            Log.w("Meridian", "Could not tick", e);
+            Log.w("Armorizon", "Could not tick", e);
         }
     }
 
@@ -642,7 +642,7 @@ public class MeridianActivity extends NativeActivity {
                 if (wifi == null) {
                     return;
                 }
-                multicastLock = wifi.createMulticastLock("meridian-lan");
+                multicastLock = wifi.createMulticastLock("armorizon-lan");
             }
             if (on) {
                 multicastLock.acquire();
@@ -650,7 +650,7 @@ public class MeridianActivity extends NativeActivity {
                 multicastLock.release();
             }
         } catch (RuntimeException e) {
-            Log.w("Meridian", "Could not change the multicast lock", e);
+            Log.w("Armorizon", "Could not change the multicast lock", e);
         }
     }
 
@@ -692,7 +692,7 @@ public class MeridianActivity extends NativeActivity {
         if (gyro == null) {
             return false;
         }
-        Log.d("MeridianHaptics", "gyroscope " + (on ? "on" : "off"));
+        Log.d("ArmorizonHaptics", "gyroscope " + (on ? "on" : "off"));
         if (on) {
             gyroLast = 0;
             // Every 5 ms (200 Hz, the most an app gets without asking for more): a frame at
@@ -755,7 +755,7 @@ public class MeridianActivity extends NativeActivity {
                     try {
                         new File(getFilesDir(), dest + ".cancelled").createNewFile();
                     } catch (Exception e) {
-                        Log.w("Meridian", "Could not mark import cancelled", e);
+                        Log.w("Armorizon", "Could not mark import cancelled", e);
                     }
                 }, "import-cancel").start();
                 return;
@@ -780,7 +780,7 @@ public class MeridianActivity extends NativeActivity {
                     out.write(buffer, 0, Math.min(n, MAX_SKIN + 1 - total));
                 }
             } catch (Exception e) {
-                Log.w("Meridian", "Could not copy the chosen skin", e);
+                Log.w("Armorizon", "Could not copy the chosen skin", e);
                 part.delete();
                 return;
             }

@@ -85,7 +85,7 @@ impl Pinger {
                 while !flag.load(Ordering::Relaxed) {
                     if let Err(error) = socket.send_to(message.as_bytes(), target) {
                         static LOGGED: Once = Once::new();
-                        LOGGED.call_once(|| eprintln!("Meridian: LAN announce failed: {error}"));
+                        LOGGED.call_once(|| eprintln!("Armorizon: LAN announce failed: {error}"));
                     }
                     let mut slept = Duration::ZERO;
                     while slept < INTERVAL && !flag.load(Ordering::Relaxed) {
@@ -161,7 +161,7 @@ impl Scanner {
                 }
                 Err(error) => {
                     static LOGGED: Once = Once::new();
-                    LOGGED.call_once(|| eprintln!("Meridian: LAN listen failed: {error}"));
+                    LOGGED.call_once(|| eprintln!("Armorizon: LAN listen failed: {error}"));
                 }
             }
         }

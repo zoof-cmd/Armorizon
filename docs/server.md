@@ -388,7 +388,7 @@ source. A retry after the commit is still answered, and `player-export`, `player
 open: they are the way out.
 
 With players placed, the stop then waits `stop_wait_seconds` (10 by default; 0 stops at once, as vanilla does) so a
-proxy can move them out first. A proxy that moves them one at a time, as Meridian's `evacuate` does, takes about
+proxy can move them out first. A proxy that moves them one at a time, as Armorizon's `evacuate` does, takes about
 2 s a player over a real network (1.4 to 2.3 s measured): 10 s is room for about four, and a fuller server needs
 more (60 at most, about 25 players). The log says `Stopping in 10 s: a proxy may move the players out first`, and
 horizon-server sends `server/stopping` on the management protocol then, for a stop from the game as for its own.

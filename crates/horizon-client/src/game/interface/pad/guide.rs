@@ -26,7 +26,7 @@ pub(in crate::game) struct Shown {
 /// A drawn quad covering this much of the view is the screen's dimming, not something to avoid.
 const GUIDE_BACKDROP_SHARE: f32 = 0.9;
 
-/// Meridian: a phone with no gamepad connected plays through its touch controls, which have no
+/// Armorizon: a phone with no gamepad connected plays through its touch controls, which have no
 /// buttons to name: no controller guide then.
 fn touch_only() -> bool {
     cfg!(any(target_os = "android", target_os = "ios"))

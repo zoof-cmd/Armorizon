@@ -177,7 +177,7 @@ pub struct Settings {
     /// The sprint button toggles sprinting instead of holding it.
     pub sprint_toggle: bool,
     /// In the crosshair schemes, taps and holds on the world also attack and
-    /// use (at the crosshair), as in the tap schemes. Meridian: the attack and
+    /// use (at the crosshair), as in the tap schemes. Armorizon: the attack and
     /// use buttons then hide, unless the player shows them.
     pub crosshair_gestures: bool,
     /// In the crosshair schemes, dragging the attack button turns the camera.
@@ -196,28 +196,28 @@ pub struct Settings {
     pub button_scale: f32,
     /// The touch marker's diameter in GUI pixels (16-64).
     pub circle_size: f32,
-    /// Meridian: the inventory button is a cell at the hotbar's end, as Bedrock's "…" is,
+    /// Armorizon: the inventory button is a cell at the hotbar's end, as Bedrock's "…" is,
     /// wherever the hotbar sits; moving it in the editor gives it its own place.
     pub inventory_on_hotbar: bool,
-    /// Meridian: the version of the factory layout a saved file was made with ([`LAYOUT_VERSION`]);
+    /// Armorizon: the version of the factory layout a saved file was made with ([`LAYOUT_VERSION`]);
     /// a file from an older one takes the current factory layout on load.
     #[serde(default)]
     pub layout_version: u32,
-    /// Meridian: the key buttons the player added in the editor, per [`Mode`], last drawn on top.
+    /// Armorizon: the key buttons the player added in the editor, per [`Mode`], last drawn on top.
     pub keys: [Vec<KeyButton>; 3],
-    /// Meridian: the button that closes an inventory, per [`Mode`] (shown only over one).
+    /// Armorizon: the button that closes an inventory, per [`Mode`] (shown only over one).
     pub close: [Placement; 3],
-    /// Meridian: game events (a block broken, a hit taken) buzz the phone.
+    /// Armorizon: game events (a block broken, a hit taken) buzz the phone.
     pub vibration: bool,
-    /// Meridian: a short tick when a touch control is pressed.
+    /// Armorizon: a short tick when a touch control is pressed.
     pub button_vibration: bool,
-    /// Meridian: turning the phone turns the view too (after Starling's gyroscope aiming).
+    /// Armorizon: turning the phone turns the view too (after Starling's gyroscope aiming).
     pub gyro: bool,
-    /// Meridian: how far the view turns for the phone's turn (0.1-3).
+    /// Armorizon: how far the view turns for the phone's turn (0.1-3).
     pub gyro_sensitivity: f32,
 }
 
-/// Meridian: the keys the editor can add as buttons: the letters and F keys no built-in control
+/// Armorizon: the keys the editor can add as buttons: the letters and F keys no built-in control
 /// already gives (W, A, S, D, E, T, F3 and F5 have theirs). F1 is left out: it hides the HUD, and
 /// the touch controls with it, so its own button couldn't bring them back. Pick isn't a key: it
 /// sends the pick block action ([`super::PICK_BLOCK`]), which is bound to the middle mouse button.
@@ -226,7 +226,7 @@ pub const KEYS: [&str; 30] = [
     "Z", "F2", "F4", "F6", "F7", "F8", "F9", "F10", "F11", "F12", "Pick",
 ];
 
-/// Meridian: a key button the player added: one of [`KEYS`] and where it is.
+/// Armorizon: a key button the player added: one of [`KEYS`] and where it is.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct KeyButton {
     pub key: String,
@@ -243,12 +243,12 @@ impl KeyButton {
     }
 }
 
-/// Meridian: where a new key button lands (the middle) and where the close button starts (the
+/// Armorizon: where a new key button lands (the middle) and where the close button starts (the
 /// top right corner, clear of the top row).
 pub const NEW_KEY: Placement = Placement::new(0.5, 0.5, 0.12);
 pub const CLOSE: Placement = Placement::new(0.955, 0.08, 0.11);
 
-/// Meridian's factory top-row placement: snug to the top edge (`TOP_ROW_Y`), sized close to
+/// Armorizon's factory top-row placement: snug to the top edge (`TOP_ROW_Y`), sized close to
 /// Bedrock's native 18px buttons (`TOP_ROW_SIZE`), and crisp (`TOP_ROW_OPACITY`).
 pub const TOP_ROW_Y: f32 = 0.042;
 pub const TOP_ROW_SIZE: f32 = 0.067;
@@ -262,7 +262,7 @@ const fn new_top(x: f32) -> Placement {
     }
 }
 
-/// Meridian's factory layout. 2: Bedrock's (its two-column action cluster, its D-pad, the top
+/// Armorizon's factory layout. 2: Bedrock's (its two-column action cluster, its D-pad, the top
 /// row as its icons, the inventory on the hotbar). 3: F3 shows in the top row, centred again.
 /// 4: Swap hands joins the top row, centred around 0.50. 5: Top row matches Bedrock's crisp
 /// 18px top edge row (higher, slightly smaller, higher opacity).
@@ -304,7 +304,7 @@ const DPAD_ACTION_POSITIONS: [(Control, Placement, Placement); 2] = [
 
 impl Default for Settings {
     fn default() -> Self {
-        // Bedrock's layout (Meridian): the joystick on the left, and on the right its two columns,
+        // Bedrock's layout (Armorizon): the joystick on the left, and on the right its two columns,
         // jump over sneak over use beside sprint over attack; the top row is F3, perspective,
         // chat, pause, touch settings and swap hands, as Bedrock's top-bar icons.
         let row = [
@@ -376,7 +376,7 @@ impl Settings {
             .ok()
             .and_then(|bytes| serde_json::from_slice(&bytes).ok())
             .unwrap_or_default();
-        // A layout made before Bedrock's (Meridian) takes it: the placements, which buttons show
+        // A layout made before Bedrock's (Armorizon) takes it: the placements, which buttons show
         // and the inventory on the hotbar. The player's other choices stay.
         // ponytail: a layout the player arranged before version 2 is replaced too; keep moved
         // controls if players ask for it.
@@ -478,7 +478,7 @@ impl Settings {
         for p in self.layouts.iter_mut().flatten() {
             p.sanitize();
         }
-        // Meridian: only known keys, each once per scheme.
+        // Armorizon: only known keys, each once per scheme.
         for keys in &mut self.keys {
             let mut seen = Vec::new();
             keys.retain(|k| match k.name() {
@@ -546,17 +546,17 @@ impl Settings {
         self.mirrored(self.layouts[self.mode.index()][self.slot(c)])
     }
 
-    /// Meridian: the current scheme's key buttons.
+    /// Armorizon: the current scheme's key buttons.
     pub fn mode_keys(&self) -> &[KeyButton] {
         &self.keys[self.mode.index()]
     }
 
-    /// Meridian: where key button `i` of the current scheme is, mirrored for left hands.
+    /// Armorizon: where key button `i` of the current scheme is, mirrored for left hands.
     pub fn key_placement(&self, i: usize) -> Option<Placement> {
         self.mode_keys().get(i).map(|k| self.mirrored(k.place))
     }
 
-    /// Meridian: where the close button is in the current scheme, mirrored for left hands.
+    /// Armorizon: where the close button is in the current scheme, mirrored for left hands.
     pub fn close_placement(&self) -> Placement {
         self.mirrored(self.close[self.mode.index()])
     }

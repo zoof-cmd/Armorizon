@@ -8,7 +8,7 @@ pub use horizon_client_lib::*;
 #[doc(hidden)]
 pub mod entry;
 
-/// The app Android handed `android_main` (Meridian's `meridian-android`), stored before the game
+/// The app Android handed `android_main` (Armorizon's `meridian-android`), stored before the game
 /// starts: winit needs it to make the event loop (`game::event_loop::new_event_loop`).
 #[cfg(target_os = "android")]
 pub static ANDROID_APP: std::sync::OnceLock<winit::platform::android::activity::AndroidApp> =

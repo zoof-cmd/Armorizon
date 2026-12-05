@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ludovic Marie and the Horizon contributors.
 // SPDX-License-Identifier: MIT
 //! Touch layout editing adapted from Starling's touch editor. Preview and input
-//! share Meridian's existing placements, visibility rules, and layout storage.
+//! share Armorizon's existing placements, visibility rules, and layout storage.
 
 use super::draw::key_button;
 use super::{Control, Mode, Placement, Settings, TouchControls, layout, profiles};
@@ -12,7 +12,7 @@ use winit::event::TouchPhase;
 pub const FILE: &str = "touch-layout.json";
 const CANVAS: [f32; 4] = [0.15, 0.16, 0.70, 0.70];
 
-/// Meridian North Star palette (matching `mobile_launcher::widgets::palette`).
+/// Armorizon North Star palette (matching `mobile_launcher::widgets::palette`).
 mod theme {
     use crate::hud::rgba;
 
@@ -51,24 +51,24 @@ enum Action {
     Larger,
     Fainter,
     Brighter,
-    /// Meridian: opens the key picker; [`Action::Pick`] adds [`layout::KEYS`]'s key `i`.
+    /// Armorizon: opens the key picker; [`Action::Pick`] adds [`layout::KEYS`]'s key `i`.
     Add,
     Pick(usize),
     Back,
-    /// Meridian: removes the selected key button.
+    /// Armorizon: removes the selected key button.
     Remove,
-    /// Meridian: switches the selected key button between hold and toggle.
+    /// Armorizon: switches the selected key button between hold and toggle.
     Mode,
-    /// Meridian: opens the settings page; [`Action::Back`] returns to the hub.
+    /// Armorizon: opens the settings page; [`Action::Back`] returns to the hub.
     Settings,
-    /// Meridian: opens the layout profiles page; [`Action::PickProfile`] applies one.
+    /// Armorizon: opens the layout profiles page; [`Action::PickProfile`] applies one.
     Profiles,
     PickProfile(usize),
     DeleteProfile(usize),
     NewProfile,
-    /// Meridian: a settings page switch flips.
+    /// Armorizon: a settings page switch flips.
     Toggle(Row),
-    /// Meridian: a settings page value goes up (true) or down a step.
+    /// Armorizon: a settings page value goes up (true) or down a step.
     Step(Row, bool),
     /// Popup actions.
     PopupClose,
@@ -96,7 +96,7 @@ const HUB: [(Action, [f32; 4], &str); 5] = [
     (Action::Save, [0.51, 0.65, 0.20, 0.09], "Save"),
 ];
 
-/// Meridian: a row of the settings page, a switch or a value with − and +.
+/// Armorizon: a row of the settings page, a switch or a value with − and +.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Row {
     Sensitivity,
@@ -252,7 +252,7 @@ impl Row {
     }
 }
 
-/// Meridian: the settings / profiles row `i` of `n`: one centred column up to six, else two.
+/// Armorizon: the settings / profiles row `i` of `n`: one centred column up to six, else two.
 fn row_rect(i: usize, n: usize) -> [f32; 4] {
     let (column, row) = ((i / 6) as f32, (i % 6) as f32);
     let x = if n > 6 { 0.06 + column * 0.45 } else { 0.285 };
@@ -276,7 +276,7 @@ fn profile_select_rect([x, y, w, h]: [f32; 4]) -> [f32; 4] {
 fn profile_delete_rect([x, y, w, h]: [f32; 4]) -> [f32; 4] {
     [x + w - 0.058, y + 0.012, 0.050, h - 0.024]
 }
-/// Meridian: the settings / profiles page's way back.
+/// Armorizon: the settings / profiles page's way back.
 const PAGE_BACK: [f32; 4] = [0.42, 0.86, 0.16, 0.09];
 
 /// Top bar (4 buttons flanking centered title) and center-justified bottom bar (7 buttons, total
@@ -310,7 +310,7 @@ const NEW_PROFILE_FIELD: [f32; 4] = [0.29, 0.18, 0.42, 0.09];
 const NEW_PROFILE_CANCEL: [f32; 4] = [0.29, 0.305, 0.19, 0.09];
 const NEW_PROFILE_SAVE: [f32; 4] = [0.52, 0.305, 0.19, 0.09];
 
-/// Meridian: the key picker's cell for [`layout::KEYS`]'s key `i`, ten to a row.
+/// Armorizon: the key picker's cell for [`layout::KEYS`]'s key `i`, ten to a row.
 fn pick_cell(i: usize) -> [f32; 4] {
     let (column, row) = ((i % 10) as f32, (i / 10) as f32);
     [0.155 + column * 0.07, 0.26 + row * 0.12, 0.06, 0.10]
@@ -328,7 +328,7 @@ enum Popup {
     NewProfile { name: String, close_after: bool },
 }
 
-/// Meridian: what the editor selects and drags: a built-in control, a key button (its place in the
+/// Armorizon: what the editor selects and drags: a built-in control, a key button (its place in the
 /// scheme's keys) or the close button.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Item {
@@ -351,11 +351,11 @@ enum Gesture {
 pub(super) struct Editor {
     original: Settings,
     hub: bool,
-    /// Meridian: the key picker is open (after Add button).
+    /// Armorizon: the key picker is open (after Add button).
     picking: bool,
-    /// Meridian: the settings page is open over the hub.
+    /// Armorizon: the settings page is open over the hub.
     page: bool,
-    /// Meridian: the layout profiles page is open (browse mode or save-to-profile mode).
+    /// Armorizon: the layout profiles page is open (browse mode or save-to-profile mode).
     profiles_page: bool,
     save_to_profile: bool,
     profiles: Vec<profiles::LayoutProfile>,
@@ -730,7 +730,7 @@ impl TouchControls {
                                 place.center[0] = 1.0 - place.center[0];
                             }
                         }
-                        // Meridian: moved, the inventory leaves the hotbar for its own place.
+                        // Armorizon: moved, the inventory leaves the hotbar for its own place.
                         if item == Item::Control(Control::Inventory) {
                             self.settings.inventory_on_hotbar = false;
                         }
@@ -753,7 +753,7 @@ impl TouchControls {
         self.editor = Some(editor);
     }
 
-    /// Meridian: where an editor item is on this surface.
+    /// Armorizon: where an editor item is on this surface.
     fn item_place(&self, item: Item) -> Option<Placement> {
         match item {
             Item::Control(control) => Some(self.placement(control)),
@@ -762,7 +762,7 @@ impl TouchControls {
         }
     }
 
-    /// Meridian: the saved placement an editor item changes (as saved: not mirrored or scaled).
+    /// Armorizon: the saved placement an editor item changes (as saved: not mirrored or scaled).
     fn item_saved(&mut self, item: Item) -> Option<&mut Placement> {
         let mode = self.settings.mode.index();
         match item {
@@ -775,7 +775,7 @@ impl TouchControls {
         }
     }
 
-    /// Meridian: the editor item under `point`, the top one first: key buttons, the close button,
+    /// Armorizon: the editor item under `point`, the top one first: key buttons, the close button,
     /// then the visible built-in controls.
     fn item_at(&self, point: [f32; 2]) -> Option<Item> {
         let keys = (0..self.settings.mode_keys().len()).rev().map(Item::Key);
@@ -888,7 +888,7 @@ impl TouchControls {
                 } else {
                     Mode::Crosshair
                 };
-                // Meridian: the classic D-pad is MCPE's split controls: the crosshair picks the
+                // Armorizon: the classic D-pad is MCPE's split controls: the crosshair picks the
                 // block, a tap anywhere places or attacks there and a hold breaks or uses it,
                 // with no attack and use buttons.
                 let dpad = action == Action::Dpad;
@@ -1440,7 +1440,7 @@ fn label(b: &mut HudBatch, a: &HudAtlas, [x, y, w, h]: [f32; 4], text: &str, col
     b.scale_since(start, cx, cy, scale, scale);
 }
 
-/// Meridian: [`label`] from the box's left edge, shrunk the same way to fit.
+/// Armorizon: [`label`] from the box's left edge, shrunk the same way to fit.
 fn label_left(b: &mut HudBatch, a: &HudAtlas, [x, y, w, h]: [f32; 4], text: &str, color: u32) {
     let width = HudBatch::text_width(a, text);
     let [left, cy] = [x * b.width, (y + h / 2.0) * b.height];
@@ -1518,7 +1518,7 @@ mod tests {
         assert!(batch.vertices.iter().any(|v| v.uv[0] == 8.0));
     }
 
-    /// Meridian: a key button's frame is Bedrock's jump button; its label sprite takes the text's
+    /// Armorizon: a key button's frame is Bedrock's jump button; its label sprite takes the text's
     /// place when the key has one (not the close button's x, not Pick), else the text stays.
     #[test]
     fn key_buttons_draw_their_icon_and_others_keep_their_text() {

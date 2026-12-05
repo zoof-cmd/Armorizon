@@ -45,12 +45,12 @@ const MENU_BUTTON_GAP: f32 = 0.012;
 pub const DRAG_SLOP: f32 = 0.018;
 /// The swap-hands action a [`Control::Offhand`] tap sends.
 const SWAP_HANDS: &str = "action:key.swapOffhand";
-/// Meridian: a key button's events ([`TouchControls::key_events`]) name its key after this, as
+/// Armorizon: a key button's events ([`TouchControls::key_events`]) name its key after this, as
 /// [`layout::KEYS`] does ("keyboard:B").
 pub const KEYBOARD: &str = "keyboard:";
-/// Meridian: the "Pick" key button's action: pick block, which is the middle mouse button's.
+/// Armorizon: the "Pick" key button's action: pick block, which is the middle mouse button's.
 const PICK_BLOCK: &str = "action:key.pickItem";
-/// Meridian: the action of a finger that holds sneak ([`Role::Hold`]): down on landing, up on
+/// Armorizon: the action of a finger that holds sneak ([`Role::Hold`]): down on landing, up on
 /// lifting, never the pad's sneak toggle. The game acts on it in `touch_actions`.
 pub const HOLD_SNEAK: &str = "hold:sneak";
 
@@ -80,13 +80,13 @@ enum Role {
     Shield,
     /// Holds a controller button.
     Button(Button),
-    /// Meridian: holds a key the player added as a button (one of [`layout::KEYS`]).
+    /// Armorizon: holds a key the player added as a button (one of [`layout::KEYS`]).
     Key(&'static str),
-    /// Meridian: holds an action (sneak: [`HOLD_SNEAK`]) until the finger lifts.
+    /// Armorizon: holds an action (sneak: [`HOLD_SNEAK`]) until the finger lifts.
     Hold(&'static str),
 }
 
-/// Meridian: what key button `key` sends: that key, or for Pick the pick block action.
+/// Armorizon: what key button `key` sends: that key, or for Pick the pick block action.
 fn key_event(key: &str) -> String {
     match key {
         "Pick" => PICK_BLOCK.into(),
@@ -146,17 +146,17 @@ pub struct TouchControls {
     pub debug_requested: bool,
     pub perspective_requested: bool,
     fingers: BTreeMap<u64, (Role, [f32; 2])>,
-    /// Meridian: buttons/hold-keys keep their landing point so slight finger wobble doesn't turn the
+    /// Armorizon: buttons/hold-keys keep their landing point so slight finger wobble doesn't turn the
     /// view until dragged past [`DRAG_SLOP`].
     button_drag: BTreeMap<u64, ([f32; 2], bool)>,
-    /// Meridian: the control each finger landed on, for [`Self::draw`]: a control shows pressed
+    /// Armorizon: the control each finger landed on, for [`Self::draw`]: a control shows pressed
     /// for its own finger, not for one that slides over it.
     landed: BTreeMap<u64, Control>,
     /// Presses that must reach the game even if released before the next poll.
     pending: PadState,
     /// Key or action presses for the game's key bindings: (token, down).
     key_events: Vec<(String, bool)>,
-    /// Meridian: the toggle key buttons pressed now (a tap pressed each, the next lets it go).
+    /// Armorizon: the toggle key buttons pressed now (a tap pressed each, the next lets it go).
     latched_keys: Vec<&'static str>,
     tap_aim: Option<[f32; 2]>,
     /// A short world tap waiting for the game, with the finger's `held_use`.
@@ -164,12 +164,12 @@ pub struct TouchControls {
     last_marker: Option<([f32; 2], Instant)>,
     last_sneak_tap: Option<Instant>,
     sprint_latched: bool,
-    /// Meridian: when the D-pad's up arrow last landed a finger, for a double tap.
+    /// Armorizon: when the D-pad's up arrow last landed a finger, for a double tap.
     last_up_tap: Option<Instant>,
-    /// Meridian: the finger whose double tap on the D-pad's up arrow sprints while it is held.
+    /// Armorizon: the finger whose double tap on the D-pad's up arrow sprints while it is held.
     dpad_sprint: Option<u64>,
     aspect: f32,
-    /// Meridian: the HUD's size in GUI pixels (0 until known), for the inventory's hotbar cell.
+    /// Armorizon: the HUD's size in GUI pixels (0 until known), for the inventory's hotbar cell.
     hud: [f32; 2],
     bottom_hud_lift: f32,
     editor: Option<editor::Editor>,
@@ -195,7 +195,7 @@ impl TouchControls {
         self.aspect = width.max(1) as f32 / height.max(1) as f32;
     }
 
-    /// Meridian: the HUD's size in GUI pixels (`HudBatch::width`, `height`), where the hotbar
+    /// Armorizon: the HUD's size in GUI pixels (`HudBatch::width`, `height`), where the hotbar
     /// is drawn: the inventory button sits at its end, and the aspect ratio stays in sync from
     /// frame 0 (even before the first touch or after a resize).
     pub fn hud_size(&mut self, width: f32, height: f32) {
@@ -210,7 +210,7 @@ impl TouchControls {
         self.bottom_hud_lift = lift.max(0.0);
     }
 
-    /// Meridian: the hotbar slot under `point` (0..1 of the surface), once the HUD's size is known.
+    /// Armorizon: the hotbar slot under `point` (0..1 of the surface), once the HUD's size is known.
     fn hotbar_at(&self, point: [f32; 2]) -> Option<usize> {
         let [width, height] = self.hud;
         (width > 0.0 && height > 0.0)
@@ -224,7 +224,7 @@ impl TouchControls {
             .flatten()
     }
 
-    /// Meridian: the inventory's cell docked seamlessly onto the hotbar's right end (`hotbar.png`
+    /// Armorizon: the inventory's cell docked seamlessly onto the hotbar's right end (`hotbar.png`
     /// is 182×22 GUI pixels at `(w as i32 / 2 - 91, h as i32 - 22)`). Overlapping slot 8's right
     /// rim (`cx + 89..cx + 111`) replaces its outer black edge with the matching 4px slot divider
     /// at exact 20px slot pitch and full hotbar opacity. None until the HUD's size is known.
@@ -294,13 +294,13 @@ impl TouchControls {
         })
     }
 
-    /// Meridian: where key button `i` of the current scheme is on this surface, scaled and kept on
+    /// Armorizon: where key button `i` of the current scheme is on this surface, scaled and kept on
     /// screen as the built-in controls are.
     pub(super) fn key_place(&self, i: usize) -> Option<Placement> {
         self.settings.key_placement(i).map(|p| self.fit(p))
     }
 
-    /// Meridian: the key button under `point`, the last-drawn one first (they're drawn over the
+    /// Armorizon: the key button under `point`, the last-drawn one first (they're drawn over the
     /// built-in controls). None with a keyboard in use (`auxiliary_only`).
     fn key_at(&self, point: [f32; 2]) -> Option<(&'static str, bool)> {
         if self.auxiliary_only {
@@ -315,18 +315,18 @@ impl TouchControls {
         })
     }
 
-    /// Meridian: where the button that closes an inventory is on this surface.
+    /// Armorizon: where the button that closes an inventory is on this surface.
     pub(super) fn close_place(&self) -> Placement {
         self.fit(self.settings.close_placement())
     }
 
-    /// Meridian: whether `point` (0..1 of the surface) is on the close button, which shows over an
+    /// Armorizon: whether `point` (0..1 of the surface) is on the close button, which shows over an
     /// open inventory.
     pub fn close_at(&self, point: [f32; 2]) -> bool {
         layout::contains(self.close_place().rect(self.aspect()), point)
     }
 
-    /// Meridian: where the quick-move switch is, beside the close button on the side facing the
+    /// Armorizon: where the quick-move switch is, beside the close button on the side facing the
     /// screen's middle.
     pub(super) fn quick_move_place(&self) -> Placement {
         let mut p = self.close_place();
@@ -337,7 +337,7 @@ impl TouchControls {
         p
     }
 
-    /// Meridian: whether `point` (0..1 of the surface) is on the quick-move switch, which shows
+    /// Armorizon: whether `point` (0..1 of the surface) is on the quick-move switch, which shows
     /// beside the close button over an open inventory.
     pub fn quick_move_at(&self, point: [f32; 2]) -> bool {
         layout::contains(self.quick_move_place().rect(self.aspect()), point)
@@ -484,7 +484,7 @@ impl TouchControls {
             && (raw.size - layout::TOP_ROW_SIZE).abs() < 0.0001
     }
 
-    /// Meridian: swimming or flying on the D-pad with sneak in its centre, Bedrock stacks up over
+    /// Armorizon: swimming or flying on the D-pad with sneak in its centre, Bedrock stacks up over
     /// down where jump is and leaves the centre empty: jump's and sneak's places then.
     fn vertical_stack(&self) -> Option<[Placement; 2]> {
         let s = &self.settings;
@@ -571,7 +571,7 @@ impl TouchControls {
         !self.crosshair() || self.settings.crosshair_gestures
     }
 
-    /// Meridian: Bedrock-style same-finger camera panning while holding gameplay action/key buttons
+    /// Armorizon: Bedrock-style same-finger camera panning while holding gameplay action/key buttons
     /// (attack/break, use/place, jump, sprint, sneak, shield, held key buttons such as Zoom).
     fn button_can_pan(role: &Role) -> bool {
         matches!(
@@ -648,14 +648,14 @@ impl TouchControls {
         Some(role)
     }
 
-    /// Meridian: whether a finger holds sneak (the down button while flying or swimming).
+    /// Armorizon: whether a finger holds sneak (the down button while flying or swimming).
     pub fn sneak_held(&self) -> bool {
         self.fingers
             .values()
             .any(|(role, _)| matches!(role, Role::Hold(_)))
     }
 
-    /// Meridian: finger `id` ended somewhere the controls don't see (a screen its press opened
+    /// Armorizon: finger `id` ended somewhere the controls don't see (a screen its press opened
     /// took the lift): it lets go with no tap or gesture, so a button it held (the inventory's
     /// North) comes up and its next press is a new one. A pending latched press still reaches the
     /// game. Unknown ids do nothing.
@@ -682,7 +682,7 @@ impl TouchControls {
     }
 
     fn land(&mut self, id: u64, point: [f32; 2]) {
-        // Meridian: a key button presses its key until the finger lifts; a toggle button presses
+        // Armorizon: a key button presses its key until the finger lifts; a toggle button presses
         // it on one tap and lets it go on the next, its finger holding nothing.
         if let Some((key, toggle)) = self.key_at(point) {
             self.clicked = true;
@@ -714,7 +714,7 @@ impl TouchControls {
                     self.placement(Control::Move).center
                 };
                 if self.settings.mode == Mode::Dpad && self.dpad_up_at(anchor, point) {
-                    // Meridian: a double tap on the D-pad's up arrow sprints while it is held.
+                    // Armorizon: a double tap on the D-pad's up arrow sprints while it is held.
                     let now = Instant::now();
                     if self
                         .last_up_tap
@@ -755,7 +755,7 @@ impl TouchControls {
                 self.perspective_requested = true;
                 Role::Ignore
             }
-            // Meridian: flying and swimming, the down button holds sneak instead of toggling it.
+            // Armorizon: flying and swimming, the down button holds sneak instead of toggling it.
             Some(Control::Sneak) if self.vertical_movement || self.swimming => {
                 self.clicked = true;
                 self.key_events.push((HOLD_SNEAK.into(), true));
@@ -785,7 +785,7 @@ impl TouchControls {
                 Role::Ignore
             }
             Some(c) => Self::button(c).map_or(Role::Ignore, Role::Button),
-            // Meridian: a hotbar slot selects itself, as its number key does.
+            // Armorizon: a hotbar slot selects itself, as its number key does.
             None if let Some(slot) = self.hotbar_at(point) => {
                 let key = format!("key.hotbar.{}", slot + 1);
                 self.key_events.extend([(key.clone(), true), (key, false)]);
@@ -813,7 +813,7 @@ impl TouchControls {
             Role::Button(button) => self.pending.set(button, true),
             _ => {}
         }
-        // Meridian: a button or a hotbar slot landed (the others set it where they act).
+        // Armorizon: a button or a hotbar slot landed (the others set it where they act).
         self.clicked |= matches!(role, Role::Button(_) | Role::Hotbar { .. });
     }
 
@@ -822,7 +822,7 @@ impl TouchControls {
         std::mem::take(&mut self.clicked)
     }
 
-    /// Meridian: whether `point` is in the D-pad's up arrow, a third of the radius off its anchor
+    /// Armorizon: whether `point` is in the D-pad's up arrow, a third of the radius off its anchor
     /// and no more sideways, as [`Self::state`] reads it.
     fn dpad_up_at(&self, anchor: [f32; 2], point: [f32; 2]) -> bool {
         let radius = self.placement(Control::Move).size / 2.0;
@@ -830,7 +830,7 @@ impl TouchControls {
             && (anchor[1] - point[1]) / radius >= 1.0 / 3.0
     }
 
-    /// Meridian: lets go of the keys toggle buttons press (in [`Self::key_events`]).
+    /// Armorizon: lets go of the keys toggle buttons press (in [`Self::key_events`]).
     pub fn release_latched(&mut self) {
         for key in self.latched_keys.drain(..) {
             self.key_events.push((key_event(key), false));
@@ -880,7 +880,7 @@ impl TouchControls {
     /// sets [`Self::aim`], [`Self::holding`] and [`Self::holding_use`].
     pub fn poll_state(&mut self) -> PadState {
         let mut state = self.state().merge(&std::mem::take(&mut self.pending));
-        // Meridian: a hotbar slot held long enough drops one of its item, once per hold.
+        // Armorizon: a hotbar slot held long enough drops one of its item, once per hold.
         for (role, _) in self.fingers.values_mut() {
             if let Role::Hotbar { since, dropped } = role
                 && !*dropped

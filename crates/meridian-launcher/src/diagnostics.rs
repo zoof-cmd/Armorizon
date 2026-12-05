@@ -3,7 +3,7 @@
 //! The diagnostic ZIP a player sends with a bug report: the game's log tail, its crash reports,
 //! and what the platform adds (Android's exit history). Designed after Starling's diagnostics
 //! export (`crates/horizon-client/src/diagnostics.rs` at v0.9.0, MIT, Ludovic Marie, the Horizon
-//! contributors and the Starling authors), reduced to what Meridian writes: no performance
+//! contributors and the Starling authors), reduced to what Armorizon writes: no performance
 //! recordings, no tombstone summaries. Nothing leaves the phone until the player shares the file.
 use serde_json::json;
 use std::{
@@ -19,7 +19,7 @@ const FILE_LIMIT: u64 = 256 * 1024;
 const CRASH_REPORTS: usize = 5;
 /// The ZIPs kept; older ones are deleted by the next export.
 const KEEP: usize = 3;
-const PREFIX: &str = "meridian-diagnostics-";
+const PREFIX: &str = "armorizon-diagnostics-";
 /// Lines holding these words are dropped whole.
 const PRIVATE: &[&str] = &[
     "access_token",

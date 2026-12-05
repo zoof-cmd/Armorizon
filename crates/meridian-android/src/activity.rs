@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Ludovic Marie and the Horizon contributors.
 // SPDX-License-Identifier: MIT
-//! Calls into `MeridianActivity` (`packaging/android/java`), for what the NDK can't do. Adapted
+//! Calls into `ArmorizonActivity` (`packaging/android/java`), for what the NDK can't do. Adapted
 //! from Starling's `with_activity` and `capture_pointer` (`crates/horizon-client/src/android.rs`)
 //! at 5432370d5736.
 use jni::objects::{JObject, JString, JValue};
@@ -24,7 +24,7 @@ fn with_activity<R>(
     result.ok()
 }
 
-/// `MeridianActivity.capturePointer`: captured, the mouse's pointer hides and its moves come as
+/// `ArmorizonActivity.capturePointer`: captured, the mouse's pointer hides and its moves come as
 /// relative motion (`input.rs`).
 pub(crate) fn capture_pointer(capture: bool) {
     with_activity(|env, activity| {
@@ -33,7 +33,7 @@ pub(crate) fn capture_pointer(capture: bool) {
     });
 }
 
-/// `MeridianActivity.openLink`: the browser on an https:// page; false where none can.
+/// `ArmorizonActivity.openLink`: the browser on an https:// page; false where none can.
 pub(crate) fn open_link(url: &str) -> bool {
     with_activity(|env, activity| {
         let url = env.new_string(url)?;
@@ -43,13 +43,13 @@ pub(crate) fn open_link(url: &str) -> bool {
     .unwrap_or(false)
 }
 
-/// `MeridianActivity.pickSkin`: the system's file picker for a PNG skin; false where none opens.
+/// `ArmorizonActivity.pickSkin`: the system's file picker for a PNG skin; false where none opens.
 pub(crate) fn pick_skin() -> bool {
     with_activity(|env, activity| env.call_method(activity, "pickSkin", "()Z", &[])?.z())
         .unwrap_or(false)
 }
 
-/// `MeridianActivity.pickImport`: the system's file picker for an importable file; false where none opens.
+/// `ArmorizonActivity.pickImport`: the system's file picker for an importable file; false where none opens.
 pub(crate) fn pick_import(mime: &str, dest_name: &str, max_bytes: u64) -> bool {
     with_activity(|env, activity| {
         let mime = env.new_string(mime)?;
@@ -69,7 +69,7 @@ pub(crate) fn pick_import(mime: &str, dest_name: &str, max_bytes: u64) -> bool {
     .unwrap_or(false)
 }
 
-/// `MeridianActivity.saveScreenshot`: copies a saved PNG screenshot into Android's Pictures/Meridian gallery.
+/// `ArmorizonActivity.saveScreenshot`: copies a saved PNG screenshot into Android's Pictures/Armorizon gallery.
 pub(crate) fn save_screenshot(path: &str) -> bool {
     with_activity(|env, activity| {
         let path = env.new_string(path)?;
@@ -84,7 +84,7 @@ pub(crate) fn save_screenshot(path: &str) -> bool {
     .unwrap_or(false)
 }
 
-/// `MeridianActivity.copyText`: `text` on the clipboard.
+/// `ArmorizonActivity.copyText`: `text` on the clipboard.
 pub(crate) fn copy_text(text: &str) {
     with_activity(|env, activity| {
         let text = env.new_string(text)?;
@@ -98,13 +98,13 @@ pub(crate) fn copy_text(text: &str) {
     });
 }
 
-/// `MeridianActivity.imeHeight`: how far the on-screen keyboard covers the window, in pixels.
+/// `ArmorizonActivity.imeHeight`: how far the on-screen keyboard covers the window, in pixels.
 pub(crate) fn ime_height() -> u32 {
     with_activity(|env, activity| env.call_method(activity, "imeHeight", "()I", &[])?.i())
         .map_or(0, |pixels| pixels.max(0) as u32)
 }
 
-/// `MeridianActivity.safeInsets`: the display cutout's insets (left, top, right, bottom), pixels.
+/// `ArmorizonActivity.safeInsets`: the display cutout's insets (left, top, right, bottom), pixels.
 pub(crate) fn safe_insets() -> [u32; 4] {
     // Asked every event-loop pass on a thread that stays attached: the array goes with a local
     // frame of its own.
@@ -119,7 +119,7 @@ pub(crate) fn safe_insets() -> [u32; 4] {
     .map_or([0; 4], |insets| insets.map(|pixels| pixels.max(0) as u32))
 }
 
-/// `MeridianActivity.exitReasons`: why the app's earlier processes ended, for a diagnostic report.
+/// `ArmorizonActivity.exitReasons`: why the app's earlier processes ended, for a diagnostic report.
 pub(crate) fn exit_reasons() -> String {
     with_activity(|env, activity| {
         env.with_local_frame(4, |env| {
@@ -134,7 +134,7 @@ pub(crate) fn exit_reasons() -> String {
     .unwrap_or_default()
 }
 
-/// `MeridianActivity.shareFile`: the share sheet for the diagnostic ZIP at `path`; false where the
+/// `ArmorizonActivity.shareFile`: the share sheet for the diagnostic ZIP at `path`; false where the
 /// activity won't serve it.
 pub(crate) fn share_file(path: &str) -> bool {
     with_activity(|env, activity| {
@@ -145,7 +145,7 @@ pub(crate) fn share_file(path: &str) -> bool {
     .unwrap_or(false)
 }
 
-/// `MeridianActivity.vibrate`: the phone's motor through `steps` of (milliseconds, strength).
+/// `ArmorizonActivity.vibrate`: the phone's motor through `steps` of (milliseconds, strength).
 pub(crate) fn vibrate(steps: &[(u32, u8)]) {
     // The thread stays attached, so the two arrays go with a local frame of their own.
     with_activity(|env, activity| {
@@ -170,19 +170,19 @@ pub(crate) fn vibrate(steps: &[(u32, u8)]) {
     });
 }
 
-/// `MeridianActivity.tick`: the phone's key-press haptic.
+/// `ArmorizonActivity.tick`: the phone's key-press haptic.
 pub(crate) fn tick() {
     with_activity(|env, activity| env.call_method(activity, "tick", "()V", &[]).map(drop));
 }
 
-/// `MeridianActivity.multicast`: takes or gives back the Wi-Fi multicast lock (LAN discovery).
+/// `ArmorizonActivity.multicast`: takes or gives back the Wi-Fi multicast lock (LAN discovery).
 pub(crate) fn multicast(on: bool) {
     with_activity(|env, activity| {
         env.call_method(activity, "multicast", "(Z)V", &[JValue::Bool(u8::from(on))]).map(drop)
     });
 }
 
-/// `MeridianActivity.gyroscope`: starts or stops the gyroscope; false when the phone has none.
+/// `ArmorizonActivity.gyroscope`: starts or stops the gyroscope; false when the phone has none.
 pub(crate) fn gyroscope(on: bool) -> bool {
     with_activity(|env, activity| {
         env.call_method(activity, "gyroscope", "(Z)Z", &[JValue::Bool(u8::from(on))])?
@@ -191,7 +191,7 @@ pub(crate) fn gyroscope(on: bool) -> bool {
     .unwrap_or(false)
 }
 
-/// `MeridianActivity.gyroscope` and `takeGyro` are adapted from Starling's `android.rs` calls of
+/// `ArmorizonActivity.gyroscope` and `takeGyro` are adapted from Starling's `android.rs` calls of
 /// the same names. `takeGyro`: what the gyroscope turned since the last call (radians about the
 /// device's x and y) and the display's rotation. Asked every frame, so its array goes with a
 /// local frame of its own.
@@ -206,12 +206,12 @@ pub(crate) fn take_gyro() -> Option<[f32; 3]> {
     })
 }
 
-/// `MeridianActivity.restart`: the app starts again in a fresh process once this one ends.
+/// `ArmorizonActivity.restart`: the app starts again in a fresh process once this one ends.
 pub(crate) fn restart() {
     with_activity(|env, activity| env.call_method(activity, "restart", "()V", &[]).map(drop));
 }
 
-/// `MeridianActivity.dnsServers`: active link DNS servers for `_minecraft._tcp` SRV resolution.
+/// `ArmorizonActivity.dnsServers`: active link DNS servers for `_minecraft._tcp` SRV resolution.
 pub(crate) fn dns_servers() -> Vec<std::net::SocketAddr> {
     with_activity(|env, activity| {
         env.with_local_frame(32, |env| {
@@ -240,7 +240,7 @@ pub(crate) fn dns_servers() -> Vec<std::net::SocketAddr> {
     .unwrap_or_default()
 }
 
-/// `MeridianActivity.maxRefreshRate`: fastest display refresh rate (Hz) cached once per process.
+/// `ArmorizonActivity.maxRefreshRate`: fastest display refresh rate (Hz) cached once per process.
 pub(crate) fn max_refresh_rate() -> f32 {
     static RATE: std::sync::OnceLock<f32> = std::sync::OnceLock::new();
     *RATE.get_or_init(|| {

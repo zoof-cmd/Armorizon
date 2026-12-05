@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Ludovic Marie and the Horizon contributors.
 // SPDX-License-Identifier: MIT
-package io.github.u10yukine.meridian;
+package io.github.zoofcmd.armorizon;
 
 import android.content.ContentProvider;
 import android.content.ContentValues;
@@ -21,9 +21,9 @@ import java.io.IOException;
  */
 public class DiagnosticsProvider extends ContentProvider {
     private static final String DIR_DIAGNOSTICS = "diagnostics";
-    private static final String PREFIX_DIAGNOSTICS = "meridian-diagnostics-";
+    private static final String PREFIX_DIAGNOSTICS = "armorizon-diagnostics-";
     private static final String DIR_EXPORTS = "exports";
-    private static final String PREFIX_WORLD = "meridian-world-";
+    private static final String PREFIX_WORLD = "armorizon-world-";
 
     /** The authority: the package's own, so a release build and a dev build can coexist. */
     private static String authority(Context context) {

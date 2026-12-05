@@ -205,7 +205,7 @@ thread_local! {
     static PIXEL_FONT: Cell<bool> = const { Cell::new(false) };
     static MIN_DENSITY: Cell<f32> = const { Cell::new(1.0) };
 }
-/// Meridian: the smallest density `Ui` draws at, the display's own (a phone's ~2.6), so a
+/// Armorizon: the smallest density `Ui` draws at, the display's own (a phone's ~2.6), so a
 /// phone's launcher has its native apps' size, not a 1040x700 window's squeezed onto it.
 pub fn set_min_density(density: f32) {
     MIN_DENSITY.with(|d| d.set(density));
@@ -852,7 +852,7 @@ fn wordmark(atlas: &HudAtlas, batch: &mut HudBatch) {
     let small = (size * 0.25).clamp(micro(), 18.0);
     let block = size * 1.45 + small * 0.6 + small * 1.5;
     let top = (ui.h - block) / 2.0;
-    ui.text_centered(Face::SemiBold, size, ui.w / 2.0, top, BOOT_TEXT, "Meridian");
+    ui.text_centered(Face::SemiBold, size, ui.w / 2.0, top, BOOT_TEXT, "Armorizon");
     ui.text_centered(
         Face::Mono,
         small,

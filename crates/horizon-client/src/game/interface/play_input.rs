@@ -297,7 +297,7 @@ impl Game<'_> {
             self.toggles.screen_closed(options);
         } else {
             self.toggles.screen_opened(options);
-            // Meridian: a screen opening lets go of the keys the touch toggle buttons hold.
+            // Armorizon: a screen opening lets go of the keys the touch toggle buttons hold.
             #[cfg(any(target_os = "android", target_os = "ios"))]
             self.pad.touch.release_latched();
         }
@@ -491,7 +491,7 @@ impl Game<'_> {
 
     /// Whether a device holds the key mapping named `mapping` (`key.use`).
     pub(super) fn input_holds(&self, mapping: &str) -> bool {
-        // Meridian: a finger on the down button (flying, swimming) holds sneak.
+        // Armorizon: a finger on the down button (flying, swimming) holds sneak.
         #[cfg(any(target_os = "android", target_os = "ios"))]
         if mapping == "key.sneak" && self.pad.touch.sneak_held() {
             return true;

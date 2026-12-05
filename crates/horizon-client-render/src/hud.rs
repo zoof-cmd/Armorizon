@@ -1118,7 +1118,7 @@ impl HudAtlas {
     pub fn boot() -> Self {
         Self::text_only(1024, 1024, 512)
     }
-    /// Meridian: the launcher's atlas, the boot screen's with the full atlas's room for text
+    /// Armorizon: the launcher's atlas, the boot screen's with the full atlas's room for text
     /// (`horizon/ui-text`, 2048x1024): its pages draw only theme text and fills, so it packs no
     /// game textures (0.3 s of the A14's launcher start, 0.7 s of the A32's).
     pub fn launcher() -> Self {
@@ -1560,7 +1560,7 @@ impl HudAtlas {
                 let (width, height, rgba) = decode_bytes(png)?;
                 images.push((format!("horizon/jei/{name}"), width, height, rgba));
             }
-            // Meridian's own key button labels (touch).
+            // Armorizon's own key button labels (touch).
             for (name, png) in crate::touch::key_icons::SPRITES {
                 let (width, height, rgba) = decode_bytes(png)?;
                 images.push((name.to_string(), width, height, rgba));

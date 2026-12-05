@@ -1669,7 +1669,7 @@ mod tests {
     #[test]
     fn hidden_bedrock_hud_mod_is_omitted_preserving_other_mod_indices() {
         let mut list = mods(&[
-            installed("meridian_bedrock_hud", "Meridian Bedrock HUD", None),
+            installed("meridian_bedrock_hud", "Armorizon Bedrock HUD", None),
             installed("logical_zoom", "Logical Zoom", None),
         ]);
         list.enabled.insert("meridian_bedrock_hud".into());

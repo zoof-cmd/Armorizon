@@ -582,7 +582,7 @@ impl Game<'_> {
                             let (_, shadow_res, shadow_dist) =
                                 phone_defaults::auto_shader_profile(ram);
                             log::info!(
-                                "Meridian: shader pack {name}: Auto ({ram:?}): profile {:?}, shadow <= {shadow_res:.0} px / {shadow_dist:.0} m",
+                                "Armorizon: shader pack {name}: Auto ({ram:?}): profile {:?}, shadow <= {shadow_res:.0} px / {shadow_dist:.0} m",
                                 profile.as_deref().unwrap_or("none"),
                             );
                             pack.with_chosen(chosen).with_caps(caps)

@@ -1178,7 +1178,7 @@ fn an_iphone_safe_area_keeps_every_control_inside_it() {
                 left: 62.0,
             },
         ),
-        // Every Android phone takes the iPhone's (Meridian): the Galaxy A14 is 856x384 dp.
+        // Every Android phone takes the iPhone's (Armorizon): the Galaxy A14 is 856x384 dp.
         ([856, 384], SafeInsets::PHONE),
     ];
     for (size, safe) in phones {
@@ -2814,11 +2814,11 @@ fn settings_diagnostics_row_requests_export_and_shows_outcome() {
     draw(&l, size);
 
     // Success outcome: "Shared <file name>", moving() clears, and Export is available again.
-    l.diagnostics_saved(Ok("meridian-diagnostics-123.zip".into()));
+    l.diagnostics_saved(Ok("armorizon-diagnostics-123.zip".into()));
     assert!(!l.moving());
     assert_eq!(
         super::settings::diagnostics_status(l.diagnostics.as_ref().unwrap()),
-        ("Shared meridian-diagnostics-123.zip".into(), true)
+        ("Shared armorizon-diagnostics-123.zip".into(), true)
     );
     assert!(shown(&l, size).contains(&ButtonId::ExportDiagnostics));
     for size in [[856, 384], [914, 411], [1040, 700]] {
@@ -3407,7 +3407,7 @@ fn runtime_health_modal_opens_exports_diagnostics_and_closes() {
     assert!(l.health_modal_open);
     assert!(l.moving());
 
-    l.diagnostics_saved(Ok("meridian-diagnostics-health.zip".into()));
+    l.diagnostics_saved(Ok("armorizon-diagnostics-health.zip".into()));
     assert!(!l.moving());
     assert_hits_fit_without_overlap(&l, size, "runtime-health-modal-after-export");
 

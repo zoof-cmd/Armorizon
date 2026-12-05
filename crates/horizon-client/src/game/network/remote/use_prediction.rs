@@ -442,7 +442,7 @@ impl Game<'_> {
     /// the main hand's item, then the off hand's turn (its block, its item).
     /// The server does each packet's part with that packet's hand only.
     pub(super) fn remote_use_hands_body(&mut self, attempt: mod_api::InteractionAttempt) {
-        // Meridian: a raised touch shield uses the hand holding it, and nothing else.
+        // Armorizon: a raised touch shield uses the hand holding it, and nothing else.
         #[cfg(any(target_os = "android", target_os = "ios"))]
         if let Some(hand) = self.touch_shield_hand() {
             if self.remote_use_item(hand) {

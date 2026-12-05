@@ -1751,7 +1751,7 @@ impl Rumble {
     }
 }
 
-/// Meridian: a [`Rumble::shape`] as the phone's one motor plays it: `(millis, amplitude 1..=255)`
+/// Armorizon: a [`Rumble::shape`] as the phone's one motor plays it: `(millis, amplitude 1..=255)`
 /// per step, the stronger of the two pad motors setting the level. Steps of no length are left out.
 pub fn phone_steps(shape: &[Pulse]) -> Vec<(u32, u8)> {
     shape

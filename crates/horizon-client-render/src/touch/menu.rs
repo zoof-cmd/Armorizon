@@ -1,4 +1,4 @@
-//! Meridian: what a finger does in an inventory. The game replays the events as mouse input, so a
+//! Armorizon: what a finger does in an inventory. The game replays the events as mouse input, so a
 //! tap clicks, a drag carries a stack, a long press right-clicks (take half, place one) and, on the
 //! creative item grid, a vertical drag scrolls. No game state or window in here: data in, events out.
 use std::time::{Duration, Instant};

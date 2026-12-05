@@ -162,7 +162,7 @@ pub fn pad_state() -> PadState {
     keypad_state().merge(&gamepad_state())
 }
 
-/// Meridian: what a mouse did, taken from Android's raw input before winit makes touches of it
+/// Armorizon: what a mouse did, taken from Android's raw input before winit makes touches of it
 /// (the platform's input hook), for the game to replay as a computer's mouse.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum MouseEvent {
@@ -201,7 +201,7 @@ pub fn take_mouse_events() -> Vec<(winit::event::DeviceId, MouseEvent)> {
     std::mem::take(&mut *lock(&MOUSE))
 }
 
-/// Meridian: how the activity captures the mouse (`MeridianActivity.capturePointer`), set by the
+/// Armorizon: how the activity captures the mouse (`ArmorizonActivity.capturePointer`), set by the
 /// platform: captured, the pointer hides and its moves come to the hook as relative motion.
 static POINTER_CAPTURE: OnceLock<fn(bool)> = OnceLock::new();
 
@@ -217,7 +217,7 @@ pub fn capture_pointer(capture: bool) {
     }
 }
 
-/// Meridian: how the platform opens a web page (`MeridianActivity.openLink`).
+/// Armorizon: how the platform opens a web page (`ArmorizonActivity.openLink`).
 static OPEN_LINK: OnceLock<fn(&str) -> bool> = OnceLock::new();
 
 /// Sets the platform's browser; the first one set stays.
@@ -230,7 +230,7 @@ pub fn open_link(url: &str) -> bool {
     OPEN_LINK.get().is_some_and(|platform| platform(url))
 }
 
-/// Meridian: how the platform opens its file picker for a skin (`MeridianActivity.pickSkin`).
+/// Armorizon: how the platform opens its file picker for a skin (`ArmorizonActivity.pickSkin`).
 static PICK_FILE: OnceLock<fn() -> bool> = OnceLock::new();
 
 /// Sets the platform's file picker; the first one set stays.
@@ -266,14 +266,14 @@ pub fn set_save_screenshot(save: fn(&str) -> bool) {
     let _ = SAVE_SCREENSHOT.set(save);
 }
 
-/// Copies a PNG screenshot into the system Pictures/Meridian gallery (MediaStore on Android 10+).
+/// Copies a PNG screenshot into the system Pictures/Armorizon gallery (MediaStore on Android 10+).
 pub fn save_screenshot(path: &str) -> bool {
     SAVE_SCREENSHOT
         .get()
         .is_some_and(|platform| platform(path))
 }
 
-/// Meridian: how the platform puts text on the clipboard (`MeridianActivity.copyText`).
+/// Armorizon: how the platform puts text on the clipboard (`ArmorizonActivity.copyText`).
 static COPY_TEXT: OnceLock<fn(&str)> = OnceLock::new();
 
 /// Sets the platform's clipboard; the first one set stays.
@@ -286,7 +286,7 @@ pub fn copy_text(text: &str) -> bool {
     COPY_TEXT.get().map(|platform| platform(text)).is_some()
 }
 
-/// Meridian: how the platform reads the on-screen keyboard's height (`MeridianActivity.imeHeight`).
+/// Armorizon: how the platform reads the on-screen keyboard's height (`ArmorizonActivity.imeHeight`).
 static IME_HEIGHT: OnceLock<fn() -> u32> = OnceLock::new();
 
 /// Sets the platform's keyboard height; the first one set stays.
@@ -300,7 +300,7 @@ pub fn ime_height() -> u32 {
     IME_HEIGHT.get().map_or(0, |platform| platform())
 }
 
-/// Meridian: how the platform reads its display cutout (`MeridianActivity.safeInsets`).
+/// Armorizon: how the platform reads its display cutout (`ArmorizonActivity.safeInsets`).
 static SAFE_INSETS: OnceLock<fn() -> [u32; 4]> = OnceLock::new();
 
 /// Sets the platform's cutout insets; the first one set stays.
@@ -314,7 +314,7 @@ pub fn safe_insets() -> [u32; 4] {
     SAFE_INSETS.get().map_or([0; 4], |platform| platform())
 }
 
-/// Meridian: how the platform shares a file (`MeridianActivity.shareFile`).
+/// Armorizon: how the platform shares a file (`ArmorizonActivity.shareFile`).
 static SHARE_FILE: OnceLock<fn(&str) -> bool> = OnceLock::new();
 
 /// Sets the platform's share sheet; the first one set stays.
@@ -327,7 +327,7 @@ pub fn share_file(path: &str) -> bool {
     SHARE_FILE.get().is_some_and(|platform| platform(path))
 }
 
-/// Meridian: how the platform buzzes the phone (`MeridianActivity.vibrate`).
+/// Armorizon: how the platform buzzes the phone (`ArmorizonActivity.vibrate`).
 static VIBRATE: OnceLock<fn(&[(u32, u8)])> = OnceLock::new();
 
 /// Sets the platform's vibration motor; the first one set stays.
@@ -342,7 +342,7 @@ pub fn vibrate(steps: &[(u32, u8)]) {
     }
 }
 
-/// Meridian: how the platform ticks for a pressed control (`MeridianActivity.tick`).
+/// Armorizon: how the platform ticks for a pressed control (`ArmorizonActivity.tick`).
 static TICK: OnceLock<fn()> = OnceLock::new();
 
 /// Sets the platform's key-press tick; the first one set stays.
@@ -357,7 +357,7 @@ pub fn tick() {
     }
 }
 
-/// Meridian: how the platform holds the Wi-Fi multicast lock (`MeridianActivity.multicast`).
+/// Armorizon: how the platform holds the Wi-Fi multicast lock (`ArmorizonActivity.multicast`).
 static MULTICAST: OnceLock<fn(bool)> = OnceLock::new();
 
 /// Sets the platform's multicast lock; the first one set stays.
@@ -373,7 +373,7 @@ pub fn multicast(on: bool) {
     }
 }
 
-/// Meridian: how the platform listens to the gyroscope (`MeridianActivity.gyroscope`, `takeGyro`).
+/// Armorizon: how the platform listens to the gyroscope (`ArmorizonActivity.gyroscope`, `takeGyro`).
 static GYROSCOPE: OnceLock<fn(bool) -> bool> = OnceLock::new();
 static TAKE_GYRO: OnceLock<fn() -> Option<[f32; 3]>> = OnceLock::new();
 
@@ -394,8 +394,8 @@ pub fn take_gyro() -> Option<[f32; 3]> {
     TAKE_GYRO.get().and_then(|platform| platform())
 }
 
-/// Meridian: how the platform reports why the app's earlier processes ended
-/// (`MeridianActivity.exitReasons`).
+/// Armorizon: how the platform reports why the app's earlier processes ended
+/// (`ArmorizonActivity.exitReasons`).
 static EXIT_REASONS: OnceLock<fn() -> String> = OnceLock::new();
 
 /// Sets the platform's exit history; the first one set stays.
@@ -408,7 +408,7 @@ pub fn exit_reasons() -> String {
     EXIT_REASONS.get().map_or_else(String::new, |platform| platform())
 }
 
-/// Meridian: ahead-of-time wasm mod cache hooks (`horizon_mod_wasm`), set by `meridian-android`
+/// Armorizon: ahead-of-time wasm mod cache hooks (`horizon_mod_wasm`), set by `meridian-android`
 /// so the launcher warms `.horizon-cache/wasm` before handing off to the game.
 static MODS_NEED_COMPILE: OnceLock<fn(&std::path::Path) -> bool> = OnceLock::new();
 static PRECOMPILE_MODS: OnceLock<fn(&std::path::Path)> = OnceLock::new();
@@ -433,7 +433,7 @@ pub fn precompile_mods(game_dir: &std::path::Path) {
     }
 }
 
-/// Meridian: ADPF frame pacing hint, display refresh-rate preference, and NDK thermal monitoring,
+/// Armorizon: ADPF frame pacing hint, display refresh-rate preference, and NDK thermal monitoring,
 /// implemented by `meridian-android` (`perf.rs`) and adapted from Starling `v0.9.0`.
 static FRAME_HINT: OnceLock<fn(std::time::Duration, i32, u16)> = OnceLock::new();
 static SUSPEND_FRAME_HINT: OnceLock<fn()> = OnceLock::new();
@@ -485,7 +485,7 @@ pub fn thermal_headroom() -> Option<f32> {
     THERMAL_HEADROOM.get().and_then(|platform| platform())
 }
 
-/// Highest display refresh rate (Hz) reported by Android (`MeridianActivity.maxRefreshRate`); `60.0` off Android.
+/// Highest display refresh rate (Hz) reported by Android (`ArmorizonActivity.maxRefreshRate`); `60.0` off Android.
 pub fn max_refresh_rate() -> f32 {
     MAX_REFRESH_RATE.get().map_or(60.0, |platform| platform())
 }

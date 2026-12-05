@@ -56,23 +56,23 @@ pub(super) struct Pads {
     devices: hardware::Devices,
     /// The virtual pad of `horizon-ctl pad`.
     injected: PadState,
-    /// Meridian: the on-screen touch controls, a phone's built-in pad (fed by
+    /// Armorizon: the on-screen touch controls, a phone's built-in pad (fed by
     /// `window_handler`'s touch routing, read with Android's gamepads in `read`).
     #[cfg(any(target_os = "android", target_os = "ios"))]
     pub(super) touch: horizon_client_render::touch::TouchControls,
-    /// Meridian: where the last world touch aimed, kept until its press is let go (`touch_world`).
+    /// Armorizon: where the last world touch aimed, kept until its press is let go (`touch_world`).
     #[cfg(any(target_os = "android", target_os = "ios"))]
     pub(super) touch_aim: Option<[f32; 2]>,
-    /// Meridian: the tick a world hold's use began, so it fires once (`touch_world`).
+    /// Armorizon: the tick a world hold's use began, so it fires once (`touch_world`).
     #[cfg(any(target_os = "android", target_os = "ios"))]
     pub(super) touch_use_since: Option<u64>,
-    /// Meridian: the shield is up because the player crouches with one (`touch_world`).
+    /// Armorizon: the shield is up because the player crouches with one (`touch_world`).
     #[cfg(any(target_os = "android", target_os = "ios"))]
     pub(super) touch_shield: bool,
-    /// Meridian: the gyroscope is being listened to (`touch_gyro`).
+    /// Armorizon: the gyroscope is being listened to (`touch_gyro`).
     #[cfg(any(target_os = "android", target_os = "ios"))]
     pub(super) touch_gyro_on: bool,
-    /// Meridian: this phone has no gyroscope; not asked again until the setting changes.
+    /// Armorizon: this phone has no gyroscope; not asked again until the setting changes.
     #[cfg(any(target_os = "android", target_os = "ios"))]
     pub(super) touch_gyro_missing: bool,
     /// The virtual pad was in use at the last poll.
@@ -224,7 +224,7 @@ mod hardware {
 
     impl Pads {
         pub(super) fn read(&mut self) -> PadState {
-            // Meridian: on phones the touch controls and Android's gamepads are the pads.
+            // Armorizon: on phones the touch controls and Android's gamepads are the pads.
             #[cfg(any(target_os = "android", target_os = "ios"))]
             {
                 // Another device took over: nothing the hidden touch controls held keeps firing.
@@ -295,7 +295,7 @@ mod hardware {
         pub(super) fn pad_output_off(&mut self) {}
         pub(super) fn pad_output_frame(&mut self) {}
         pub(in crate::game) fn pad_close_output(&mut self) {}
-        /// Meridian: on a phone the phone itself buzzes, as the shape of the rumble goes.
+        /// Armorizon: on a phone the phone itself buzzes, as the shape of the rumble goes.
         // ponytail: with a gamepad playing, nothing buzzes; a pad's own motors would be
         // Starling's `vibratePad`, to add when someone asks for controller rumble on Android.
         pub(super) fn pad_vibrate(&mut self, rumble: Rumble, _: Pulse) {
@@ -496,7 +496,7 @@ impl Game<'_> {
         self.ui.options.pad_glyphs = Glyphs::of(&self.settings.controller, self.pad.style);
         self.ui.options.pad_driving = self.pad.in_use && self.pad_focus_mode();
         let mut state = hardware.merge(&self.pad.injected);
-        // Meridian: world taps and holds act where the finger is.
+        // Armorizon: world taps and holds act where the finger is.
         #[cfg(any(target_os = "android", target_os = "ios"))]
         self.touch_world(&mut state);
         let activity = self.pad.activity.observe(&state, &self.settings.controller);
@@ -913,7 +913,7 @@ impl Game<'_> {
     }
 
     /// Whether rumbles play: a controller's own switches, except on a phone with no controller
-    /// playing (Meridian), where the touch page's switch counts.
+    /// playing (Armorizon), where the touch page's switch counts.
     fn rumble_on(&self) -> bool {
         let settings = &self.settings.controller;
         #[cfg(any(target_os = "android", target_os = "ios"))]
@@ -924,7 +924,7 @@ impl Game<'_> {
             static NOTED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
             if !NOTED.swap(true, std::sync::atomic::Ordering::Relaxed) {
                 log::info!(
-                    "Meridian: first rumble on a phone: controller.enabled={} pad.in_use={}, \
+                    "Armorizon: first rumble on a phone: controller.enabled={} pad.in_use={}, \
                      touch vibration={}",
                     settings.enabled,
                     self.pad.in_use,

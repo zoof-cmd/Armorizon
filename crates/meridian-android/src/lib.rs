@@ -1,4 +1,4 @@
-//! Meridian's Android entry (`libmeridian.so`). NativeActivity calls [`android_main`], which runs
+//! Armorizon's Android entry (`libarmorizon.so`). NativeActivity calls [`android_main`], which runs
 //! the game with the app's private folder as its game folder and home: saves, options and logs,
 //! and the prepared resources at `.local/horizon-client/<version>`, where horizon-prepare writes
 //! them on a PC. android-activity sends stdout and stderr to logcat (tag `RustStdoutStderr`).
@@ -57,7 +57,7 @@ fn carry_file(path: &Path, bytes: &[u8]) -> Option<std::path::PathBuf> {
     if let Some(parent) = path.parent()
         && let Err(error) = std::fs::create_dir_all(parent)
     {
-        eprintln!("Meridian: cannot create {}: {error}", parent.display());
+        eprintln!("Armorizon: cannot create {}: {error}", parent.display());
         return None;
     }
     let part = path.with_file_name(format!(
@@ -67,7 +67,7 @@ fn carry_file(path: &Path, bytes: &[u8]) -> Option<std::path::PathBuf> {
     match std::fs::write(&part, bytes).and_then(|()| std::fs::rename(&part, path)) {
         Ok(()) => Some(path.to_path_buf()),
         Err(error) => {
-            eprintln!("Meridian: cannot write {}: {error}", path.display());
+            eprintln!("Armorizon: cannot write {}: {error}", path.display());
             None
         }
     }
@@ -102,7 +102,7 @@ fn carry_exporters(home: &Path) {
     let mut archive = match zip::ZipArchive::new(std::io::Cursor::new(PRECOMPILED_EXPORTERS)) {
         Ok(archive) => archive,
         Err(error) => {
-            eprintln!("Meridian: precompiled exporters archive invalid: {error}");
+            eprintln!("Armorizon: precompiled exporters archive invalid: {error}");
             return;
         }
     };
@@ -110,13 +110,13 @@ fn carry_exporters(home: &Path) {
         let mut entry = match archive.by_name("manifest.json") {
             Ok(entry) => entry,
             Err(error) => {
-                eprintln!("Meridian: precompiled exporters lack manifest.json: {error}");
+                eprintln!("Armorizon: precompiled exporters lack manifest.json: {error}");
                 return;
             }
         };
         let mut bytes = Vec::new();
         if let Err(error) = std::io::Read::read_to_end(&mut entry, &mut bytes) {
-            eprintln!("Meridian: cannot read precompiled exporter manifest: {error}");
+            eprintln!("Armorizon: cannot read precompiled exporter manifest: {error}");
             return;
         }
         bytes
@@ -135,7 +135,7 @@ fn carry_exporters(home: &Path) {
         let mut entry = match archive.by_index(index) {
             Ok(entry) => entry,
             Err(error) => {
-                eprintln!("Meridian: cannot read exporter entry {index}: {error}");
+                eprintln!("Armorizon: cannot read exporter entry {index}: {error}");
                 let _ = std::fs::remove_dir_all(&staging);
                 return;
             }
@@ -143,7 +143,7 @@ fn carry_exporters(home: &Path) {
         let name = match entry.name() {
             Ok(name) => name.into_owned(),
             Err(error) => {
-                eprintln!("Meridian: invalid exporter entry name {index}: {error}");
+                eprintln!("Armorizon: invalid exporter entry name {index}: {error}");
                 let _ = std::fs::remove_dir_all(&staging);
                 return;
             }
@@ -158,7 +158,7 @@ fn carry_exporters(home: &Path) {
                     || name.starts_with("client/dev/horizonlab/parity/"))
                     && name.ends_with(".class")));
         if !valid_name {
-            eprintln!("Meridian: refused unexpected exporter entry {name:?}");
+            eprintln!("Armorizon: refused unexpected exporter entry {name:?}");
             let _ = std::fs::remove_dir_all(&staging);
             return;
         }
@@ -166,20 +166,20 @@ fn carry_exporters(home: &Path) {
         if let Some(parent) = target.parent()
             && let Err(error) = std::fs::create_dir_all(parent)
         {
-            eprintln!("Meridian: cannot create {}: {error}", parent.display());
+            eprintln!("Armorizon: cannot create {}: {error}", parent.display());
             let _ = std::fs::remove_dir_all(&staging);
             return;
         }
         let mut out = match std::fs::File::create(&target) {
             Ok(file) => file,
             Err(error) => {
-                eprintln!("Meridian: cannot create {}: {error}", target.display());
+                eprintln!("Armorizon: cannot create {}: {error}", target.display());
                 let _ = std::fs::remove_dir_all(&staging);
                 return;
             }
         };
         if let Err(error) = std::io::copy(&mut entry, &mut out) {
-            eprintln!("Meridian: cannot unpack {}: {error}", target.display());
+            eprintln!("Armorizon: cannot unpack {}: {error}", target.display());
             let _ = std::fs::remove_dir_all(&staging);
             return;
         }
@@ -187,12 +187,12 @@ fn carry_exporters(home: &Path) {
     if dest.exists()
         && let Err(error) = std::fs::remove_dir_all(&dest)
     {
-        eprintln!("Meridian: cannot replace old {}: {error}", dest.display());
+        eprintln!("Armorizon: cannot replace old {}: {error}", dest.display());
         let _ = std::fs::remove_dir_all(&staging);
         return;
     }
     if let Err(error) = std::fs::rename(&staging, &dest) {
-        eprintln!("Meridian: cannot publish {}: {error}", dest.display());
+        eprintln!("Armorizon: cannot publish {}: {error}", dest.display());
         let _ = std::fs::remove_dir_all(&staging);
     }
 }
@@ -224,14 +224,14 @@ extern "C" fn back_to_launcher() {
 
 #[unsafe(no_mangle)]
 fn android_main(app: AndroidApp) {
-    eprintln!("Meridian: android_main");
+    eprintln!("Armorizon: android_main");
     let Some(home) = app.internal_data_path() else {
-        eprintln!("Meridian: Android gave the app no internal data folder");
+        eprintln!("Armorizon: Android gave the app no internal data folder");
         return;
     };
     let tmp = home.join("tmp");
     if let Err(error) = std::fs::create_dir_all(&tmp).and_then(|()| std::env::set_current_dir(&home)) {
-        eprintln!("Meridian: cannot use {}: {error}", home.display());
+        eprintln!("Armorizon: cannot use {}: {error}", home.display());
         return;
     }
     // SAFETY: no thread of ours reads the environment yet: the game has not started.
@@ -248,7 +248,7 @@ fn android_main(app: AndroidApp) {
     }
     if horizon_client::ANDROID_APP.set(app).is_err() {
         // winit makes one event loop per process; a fresh process gets a fresh one.
-        eprintln!("Meridian: activity started again in a running process; exiting for a fresh one");
+        eprintln!("Armorizon: activity started again in a running process; exiting for a fresh one");
         exit_process_now();
     }
     // Controllers and mice reach the game through this hook, not as winit's fake touches.
@@ -290,7 +290,7 @@ fn android_main(app: AndroidApp) {
         None => match horizon_client::game::mobile_launcher_host::run(&home) {
             Ok(true) => activity::restart(),
             Ok(false) => {}
-            Err(error) => eprintln!("Meridian: the launcher stopped: {error}"),
+            Err(error) => eprintln!("Armorizon: the launcher stopped: {error}"),
         },
         Some(launch) => {
             if enter(&home, &launch) {
@@ -330,12 +330,12 @@ fn enter(home: &Path, launch: &Launch) -> bool {
     let dir = profile_dir(home, &launch.profile);
     if let Err(error) = std::fs::create_dir_all(&dir).and_then(|()| std::env::set_current_dir(&dir))
     {
-        eprintln!("Meridian: cannot use profile {}: {error}", launch.profile);
+        eprintln!("Armorizon: cannot use profile {}: {error}", launch.profile);
         return false;
     }
     // A new profile plays the way Vanilla does (options, graphics, touch layout).
     if let Err(error) = launch::inherit_settings(home, &dir) {
-        eprintln!("Meridian: profile {} keeps the default settings: {error}", launch.profile);
+        eprintln!("Armorizon: profile {} keeps the default settings: {error}", launch.profile);
     }
     launch::seed_builtin_mods(home, &dir);
     // SAFETY: no thread of ours reads the environment yet: the game has not started.

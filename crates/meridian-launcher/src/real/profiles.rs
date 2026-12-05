@@ -476,7 +476,7 @@ impl Store {
                     .join("profiles");
                 if !meta.is_dir() || canonical.parent() != Some(parent.as_path()) {
                     return Err(
-                        "The profile folder is outside Meridian's profiles directory.".into(),
+                        "The profile folder is outside Armorizon's profiles directory.".into(),
                     );
                 }
                 let mut nonce = [0; 8];
@@ -1443,7 +1443,7 @@ capabilities = [\"registries\"]
             .join("meridian_bedrock_hud.hmod");
         sources::write_file(
             &hidden_file,
-            &hmod("meridian_bedrock_hud", "Meridian Bedrock HUD", "0.1.0"),
+            &hmod("meridian_bedrock_hud", "Armorizon Bedrock HUD", "0.1.0"),
         )
         .unwrap();
 

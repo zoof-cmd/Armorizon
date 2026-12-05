@@ -18,7 +18,7 @@ impl Game<'_> {
         if self.dialog_open() {
             return self.dialog_has_text_field();
         }
-        // Meridian: a world starting from the title takes no typing, so the phone's keyboard
+        // Armorizon: a world starting from the title takes no typing, so the phone's keyboard
         // doesn't cover its loading screen (the name or search field keeps its focus till then).
         if self.title_input_active() && self.integrated_starting.is_some() {
             return false;

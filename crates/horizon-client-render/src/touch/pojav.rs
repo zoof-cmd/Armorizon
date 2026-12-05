@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ludovic Marie and the Horizon contributors.
 // SPDX-License-Identifier: MIT
 //! Importer for Amethyst / PojavLauncher `CustomControls` JSON layouts (`version`, `mControlDataList`,
-//! `mDrawerDataList`, `mJoystickDataList`) into Meridian's touch [`Settings`].
+//! `mDrawerDataList`, `mJoystickDataList`) into Armorizon's touch [`Settings`].
 
 use super::layout::{self, Control, KeyButton, Mode, Placement, Settings};
 use serde::Deserialize;
@@ -69,7 +69,7 @@ pub struct ImportResult {
     pub mapped_keys: usize,
 }
 
-/// Parses an Amethyst / Pojav `CustomControls` JSON document into Meridian [`Settings`].
+/// Parses an Amethyst / Pojav `CustomControls` JSON document into Armorizon [`Settings`].
 pub fn import_json(json: &str) -> Result<ImportResult, String> {
     let parsed: CustomControls =
         serde_json::from_str(json).map_err(|e| format!("Invalid Pojav layout JSON: {e}"))?;

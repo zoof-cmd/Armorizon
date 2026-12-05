@@ -366,9 +366,9 @@ impl super::Game<'_> {
         }
     }
 
-    /// Meridian: a phone's text for the hints that name keys or the mouse: `Some(None)` hides
+    /// Armorizon: a phone's text for the hints that name keys or the mouse: `Some(None)` hides
     /// one the touch controls have no button for; `None` keeps vanilla's.
-    // ponytail: English only until Meridian has lang files; add `meridian.tutorial.*` keys then.
+    // ponytail: English only until Armorizon has lang files; add `meridian.tutorial.*` keys then.
     #[cfg(any(target_os = "android", target_os = "ios"))]
     fn touch_hint(&self, hint: Hint) -> Option<Option<(&'static str, &'static str)>> {
         use horizon_client_render::touch::Mode;
@@ -617,7 +617,7 @@ impl super::Game<'_> {
                     Hint::SocialInteractions => "social_interactions",
                 };
                 let mut icon = format!("gui/sprites/toast/{icon}");
-                // Meridian: on a phone, Move and Look show the touch art (once downloaded), not
+                // Armorizon: on a phone, Move and Look show the touch art (once downloaded), not
                 // keys and a mouse.
                 #[cfg(any(target_os = "android", target_os = "ios"))]
                 if let Some(touch) = match t.hint {

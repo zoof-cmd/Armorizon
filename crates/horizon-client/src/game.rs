@@ -1121,36 +1121,36 @@ struct Game<'a> {
     ime_allowed: bool,
     /// The candidate window's area last given to the window, in pixels.
     ime_area: Option<[i32; 4]>,
-    /// Meridian: a text field had focus as the finger went down, so a tap on it opens the
+    /// Armorizon: a text field had focus as the finger went down, so a tap on it opens the
     /// keyboard (`window_handler`'s touch); a tap that opens a page with a focused field doesn't.
     #[cfg(any(target_os = "android", target_os = "ios"))]
     touch_press_focused: bool,
-    /// Meridian: the focused field's caret line last drawn (top and bottom, window pixels): a tap
+    /// Armorizon: the focused field's caret line last drawn (top and bottom, window pixels): a tap
     /// on it opens the keyboard, a tap on a button of that page doesn't.
     #[cfg(any(target_os = "android", target_os = "ios"))]
     caret_row: Option<[f64; 2]>,
-    /// Meridian: the finger an inventory follows (tap, drag, long press, scroll).
+    /// Armorizon: the finger an inventory follows (tap, drag, long press, scroll).
     #[cfg(any(target_os = "android", target_os = "ios"))]
     touch_menu: horizon_client_render::touch::MenuFinger,
-    /// Meridian: the finger on any other menu screen (tap, slider/2D drag, vertical scroll).
+    /// Armorizon: the finger on any other menu screen (tap, slider/2D drag, vertical scroll).
     #[cfg(any(target_os = "android", target_os = "ios"))]
     touch_screen: horizon_client_render::touch::MenuFinger,
-    /// Meridian: carried sub-step GUI pixels for line/row-stepped touch scrolls (Chat, Trading).
+    /// Armorizon: carried sub-step GUI pixels for line/row-stepped touch scrolls (Chat, Trading).
     #[cfg(any(target_os = "android", target_os = "ios"))]
     touch_scroll_carry: f64,
-    /// Meridian: true while dispatching a synthetic `MouseWheel` from a finger drag.
+    /// Armorizon: true while dispatching a synthetic `MouseWheel` from a finger drag.
     touch_scrolling: bool,
-    /// Meridian: the finger on the close button or the quick-move switch; its moves and lift are
+    /// Armorizon: the finger on the close button or the quick-move switch; its moves and lift are
     /// not the inventory's.
     #[cfg(any(target_os = "android", target_os = "ios"))]
     touch_overlay_finger: Option<u64>,
-    /// Meridian: the quick-move switch is on, so a tap in an inventory is a Shift-click.
+    /// Armorizon: the quick-move switch is on, so a tap in an inventory is a Shift-click.
     #[cfg(any(target_os = "android", target_os = "ios"))]
     touch_quick_move: bool,
-    /// Meridian: Shift was sent down for a replayed press and not yet let go.
+    /// Armorizon: Shift was sent down for a replayed press and not yet let go.
     #[cfg(any(target_os = "android", target_os = "ios"))]
     touch_shift_held: bool,
-    /// Meridian: the slot a dragged stack was picked up from; dropped elsewhere it is put down.
+    /// Armorizon: the slot a dragged stack was picked up from; dropped elsewhere it is put down.
     #[cfg(any(target_os = "android", target_os = "ios"))]
     touch_drop_from: Option<usize>,
     /// When the window lost focus, while it is still without
@@ -2296,7 +2296,7 @@ impl Game<'_> {
             return Some((eye, pick_view_vector(e.y_rot, e.x_rot)));
         }
         let view = pick_view_vector(self.yaw, self.pitch);
-        // Meridian: a world touch aims through the finger (`touch_world`).
+        // Armorizon: a world touch aims through the finger (`touch_world`).
         #[cfg(any(target_os = "android", target_os = "ios"))]
         let view = self.touch_direction(view);
         Some((self.eye_position()?, view))
@@ -5111,7 +5111,7 @@ impl Game<'_> {
                 g.draw_tab_list(batch);
             });
         }
-        // Meridian: the on-screen touch controls, over the HUD while playing.
+        // Armorizon: the on-screen touch controls, over the HUD while playing.
         #[cfg(any(target_os = "android", target_os = "ios"))]
         if show_hud && self.screen == Screen::Playing && self.touch_shown() {
             self.pad.touch.hud_size(batch.width, batch.height);
@@ -8522,7 +8522,7 @@ impl Game<'_> {
         pr.lap("pr_projection");
         // GUI hooks project against this frame's camera, including its bob/spin and FOV.
         let mut hud = horizon_client::spans::time("hud", || self.hud(size));
-        // Meridian: over an open inventory (after it, so it's sharp and on top), the touch
+        // Armorizon: over an open inventory (after it, so it's sharp and on top), the touch
         // controls' close button.
         #[cfg(any(target_os = "android", target_os = "ios"))]
         if matches!(self.screen, Screen::Inventory | Screen::Creative) && self.touch_shown() {
@@ -8729,7 +8729,7 @@ impl Game<'_> {
         let glowing = std::mem::take(self.glowing_vertices.get_mut());
         let shadow_only = std::mem::take(self.shadow_only_vertices.get_mut());
         let skin = std::mem::take(self.skin_frame.get_mut());
-        // Meridian: the chat above the phone's keyboard.
+        // Armorizon: the chat above the phone's keyboard.
         #[cfg(target_os = "android")]
         self.lift_over_keyboard(&mut hud);
         let frame = Frame {

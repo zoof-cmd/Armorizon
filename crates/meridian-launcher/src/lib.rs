@@ -1,4 +1,4 @@
-//! Meridian's launcher contract: what the launcher's screens (`mobile_launcher`) ask for and the
+//! Armorizon's launcher contract: what the launcher's screens (`mobile_launcher`) ask for and the
 //! backend (sign-in, downloads, preparing the game files) provides. The screens
 //! draw every frame from snapshots ([`Backend::account`], [`Backend::sign_in`], [`Backend::setup`]);
 //! the backend works on its own threads, so no call here blocks a frame.
@@ -15,14 +15,14 @@ pub enum Account {
     Offline { name: String },
 }
 
-/// Meridian's release version. The Android APK's versionName must match it (Build-Apk.ps1 checks).
+/// Armorizon's release version. The Android APK's versionName must match it (Build-Apk.ps1 checks).
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
-/// A release build (`Build-Apk.ps1 -Release` sets `MERIDIAN_RELEASE`). Release builds follow
+/// A release build (`Build-Apk.ps1 -Release` sets `ARMORIZON_RELEASE`). Release builds follow
 /// Minecraft's EULA, as Amethyst does: the game downloads, and offline and Ely.by accounts are
 /// made, only on a phone where a Microsoft account that owns Minecraft: Java Edition signed in.
 /// Development builds stay open for testing.
-pub const RELEASE: bool = option_env!("MERIDIAN_RELEASE").is_some();
+pub const RELEASE: bool = option_env!("ARMORIZON_RELEASE").is_some();
 
 /// Why a release build won't download the game or make an offline or Ely.by account yet.
 /// One line: it shows where the offline and Ely.by forms show their errors, and on the install.
@@ -185,7 +185,7 @@ pub struct ProfileMod {
     /// can be switched, not removed from here.
     #[serde(default)]
     pub local: bool,
-    /// A `.hmod` shipped with Meridian (`builtin-mods/`): on by default in every profile,
+    /// A `.hmod` shipped with Armorizon (`builtin-mods/`): on by default in every profile,
     /// switched on or off, not removed.
     #[serde(default)]
     pub builtin: bool,

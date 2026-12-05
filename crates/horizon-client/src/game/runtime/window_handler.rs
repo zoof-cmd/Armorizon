@@ -166,7 +166,7 @@ impl Game<'_> {
         if !ours {
             return;
         }
-        // Meridian: Android's Back is Escape (the pause menu, closing a screen, leaving the
+        // Armorizon: Android's Back is Escape (the pause menu, closing a screen, leaving the
         // controls editor), as on Starling. The phone's keyboard takes it first while it's up.
         #[cfg(target_os = "android")]
         if let WindowEvent::KeyboardInput { event, .. } = &mut event
@@ -500,7 +500,7 @@ impl ApplicationHandler for Game<'_> {
         let size = self.options.window_size.map(f64::from);
         self.fullscreen = horizon_client::window::FullscreenState::new(fullscreen);
         let attributes =
-            horizon_client::window::with_icon(Window::default_attributes().with_title("Meridian"));
+            horizon_client::window::with_icon(Window::default_attributes().with_title("Armorizon"));
         // Wayland names the window by its app id, which the horizon.desktop entry matches.
         #[cfg(target_os = "linux")]
         let attributes = winit::platform::wayland::WindowAttributesExtWayland::with_name(
@@ -582,7 +582,7 @@ impl ApplicationHandler for Game<'_> {
     }
 
     fn window_event(&mut self, event_loop: &ActiveEventLoop, id: WindowId, event: WindowEvent) {
-        // Meridian: phones deliver fingers, not a mouse.
+        // Armorizon: phones deliver fingers, not a mouse.
         #[cfg(any(target_os = "android", target_os = "ios"))]
         if let WindowEvent::Touch(touch) = event {
             self.touch(event_loop, id, touch);
@@ -740,7 +740,7 @@ impl Game<'_> {
         }
     }
 
-    /// A finger (Meridian): the touch controls while playing; anywhere else (menus,
+    /// A finger (Armorizon): the touch controls while playing; anywhere else (menus,
     /// inventories) the pointer, so a tap clicks where it lands, a vertical drag scrolls
     /// scrollable screens/lists, and a tap on a focused text field opens the keyboard.
     // ponytail: one finger at a time outside play; in play the touch controls take every finger
@@ -762,7 +762,7 @@ impl Game<'_> {
             touch.location.x as f32 / w as f32,
             touch.location.y as f32 / h as f32,
         ];
-        // Meridian: a finger that ends anywhere but in play (a screen its press opened took the
+        // Armorizon: a finger that ends anywhere but in play (a screen its press opened took the
         // lift) is the touch controls' to let go of, or its button (the inventory's) stays held.
         let play = self.screen == Screen::Playing && self.player.is_some();
         if ended && !play {
@@ -781,7 +781,7 @@ impl Game<'_> {
             }
             return;
         }
-        // Meridian: the finger of the close button or the quick-move switch does nothing more.
+        // Armorizon: the finger of the close button or the quick-move switch does nothing more.
         if self.touch_overlay_finger == Some(touch.id) {
             // A new finger with a lost finger's id starts over.
             if started || ended {
@@ -838,7 +838,7 @@ impl Game<'_> {
                 self.last_input = Instant::now();
             }
             self.touch_actions(actions);
-            // Meridian: a control pressed ticks the phone, when the touch page asks for it.
+            // Armorizon: a control pressed ticks the phone, when the touch page asks for it.
             if self.pad.touch.take_clicked() && self.pad.touch.settings.button_vibration {
                 horizon_client_render::android_runtime::tick();
             }
@@ -1016,7 +1016,7 @@ impl Game<'_> {
         open
     }
 
-    /// A finger over an inventory (Meridian): the close button and the quick-move switch first,
+    /// A finger over an inventory (Armorizon): the close button and the quick-move switch first,
     /// otherwise the finger's gesture (`horizon_client_render::touch::MenuFinger`) as a mouse.
     fn touch_inventory(
         &mut self,
@@ -1249,7 +1249,7 @@ impl Game<'_> {
         }
     }
 
-    /// A mouse on Android (Meridian): the events `meridian-android`'s input hook took from winit,
+    /// A mouse on Android (Armorizon): the events `meridian-android`'s input hook took from winit,
     /// replayed as a computer's mouse (pointer, buttons, wheel, and the view's turn).
     #[cfg(target_os = "android")]
     fn android_mouse(&mut self, event_loop: &ActiveEventLoop) {
@@ -1307,7 +1307,7 @@ impl Game<'_> {
         }
     }
 
-    /// Meridian: how far the phone's keyboard covers the window while the chat is open, in
+    /// Armorizon: how far the phone's keyboard covers the window while the chat is open, in
     /// pixels. The fullscreen window doesn't shrink for it, so the HUD and touches lift by it.
     #[cfg(target_os = "android")]
     pub(in crate::game) fn keyboard_lift(&self) -> u32 {

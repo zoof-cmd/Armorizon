@@ -29,7 +29,7 @@ impl Hooks for OfficialServers {
 }
 
 /// The game started by hand without its prepared files: start it from the launcher, downloaded
-/// from Meridian's releases page.
+/// from Armorizon's releases page.
 pub const GET_THE_GAME: GetTheGame = GetTheGame {
     address: "https://github.com/10yukine/meridian/releases/latest",
     title: "horizon.get_the_game.title",

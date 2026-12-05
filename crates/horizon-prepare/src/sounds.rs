@@ -226,7 +226,7 @@ pub fn includes_index_asset(name: &str) -> bool {
 
 /// An asset the game starts without and uses once it is there: music, records and the languages
 /// besides English (about 380 of a version's 485 MB). A launcher may download these after the
-/// first start (Meridian does); until then the import leaves out the ones its store lacks.
+/// first start (Armorizon does); until then the import leaves out the ones its store lacks.
 pub fn later_asset(name: &str) -> bool {
     name.starts_with("minecraft/sounds/music/")
         || name.starts_with("minecraft/sounds/records/")

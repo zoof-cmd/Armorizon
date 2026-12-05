@@ -1,10 +1,10 @@
-//! Meridian mobile launcher UI (`docs/launcher-spec.md`): neutral greys and one violet accent
+//! Armorizon mobile launcher UI (`docs/launcher-spec.md`): neutral greys and one violet accent
 //! (`widgets::palette`) over `crate::ui_theme`, so no prepared pack is required.
 //!
 //! Shell layout:
-//! - Left sidebar (above top bar, under bottom bar): Meridian North Star logo, then Home, Mods,
+//! - Left sidebar (above top bar, under bottom bar): Armorizon North Star logo, then Home, Mods,
 //!   Skins, and Settings in one stack.
-//! - Top bar (right of sidebar): "Meridian Launcher" title, optional background install pill,
+//! - Top bar (right of sidebar): "Armorizon Launcher" title, optional background install pill,
 //!   version badge (top right).
 //! - Bottom dock bar (full width): Player head (account switcher), single-line Profile bar
 //!   (opens an upward bar-width Profile dropdown), and Play/Install CTA.
@@ -35,14 +35,14 @@ use std::path::PathBuf;
 use std::time::Instant;
 use widgets::{
     Canvas, HitRect, RailIcon, Tone, account_provider_tag, account_short, draw_backdrop,
-    draw_button, draw_icon_chevron, draw_nav_item, draw_north_star_badge, draw_play_button,
+    draw_button, draw_icon_chevron, draw_nav_item, draw_brand_badge, draw_play_button,
     draw_player_head, effective_profile_state, palette, profile_stats_line, stage_fraction,
     stage_name, truncate_to_fit,
 };
 
-/// About's links: the source, and the licenses of what Meridian is built from.
-const SOURCE_CODE: &str = "https://github.com/10yukine/Meridian";
-const LICENSES: &str = "https://github.com/10yukine/Meridian/blob/main/THIRD_PARTY_NOTICES.md";
+/// About's links: the source, and the licenses of what Armorizon is built from.
+const SOURCE_CODE: &str = "https://github.com/zoof-cmd/Armorizon";
+const LICENSES: &str = "https://github.com/zoof-cmd/Armorizon/blob/main/THIRD_PARTY_NOTICES.md";
 /// How far the screen's rounded corners, camera cutout or home bar reach in from each edge (dp).
 /// Controls stay inside; backgrounds still reach the edges. All zero on a phone whose system keeps
 /// the window clear of them (Android's default cutout mode); an iPhone in landscape is about
@@ -56,7 +56,7 @@ pub struct SafeInsets {
 }
 
 impl SafeInsets {
-    /// Meridian: an iPhone 15's landscape safe area. Every phone keeps at least this much clear, so
+    /// Armorizon: an iPhone 15's landscape safe area. Every phone keeps at least this much clear, so
     /// the launcher looks the same on Android as on an iPhone.
     pub const PHONE: Self = Self {
         top: 0.0,
@@ -307,7 +307,7 @@ enum ClosedDialog {
     PendingOpen(PendingOpenPrompt),
 }
 
-/// Interactive Meridian launcher backed by [`Backend`].
+/// Interactive Armorizon launcher backed by [`Backend`].
 pub struct MobileLauncher {
     backend: Box<dyn Backend>,
     /// Folder holding `horizon.txt` for persisted launcher UI preferences (`None` in unit tests).
@@ -2791,7 +2791,7 @@ impl MobileLauncher {
                 palette::border_subtle(),
             );
             let badge_sz = (top_h - if tight_top { 8.0 } else { 14.0 }).clamp(24.0, 36.0);
-            draw_north_star_badge(p, left, y0 + ((top_h - badge_sz) * 0.5).round(), badge_sz);
+            draw_brand_badge(p, left, y0 + ((top_h - badge_sz) * 0.5).round(), badge_sz);
             let title_sz = if tight_top { 15.5 } else { 18.5 };
             p.text_line(
                 Face::SemiBold,
@@ -2800,7 +2800,7 @@ impl MobileLauncher {
                 left + badge_sz + 10.0,
                 y0,
                 palette::text(),
-                tr("Meridian Launcher"),
+                tr("Armorizon Launcher"),
             );
             let ver = &format!("Minecraft 26.3   v{}", crate::launcher_backend::VERSION);
             let vw = p.measure(Face::Regular, ui_theme::small(), ver);
@@ -2862,7 +2862,7 @@ impl MobileLauncher {
                 0.0,
                 palette::border_subtle(),
             );
-            draw_north_star_badge(p, left, logo_y, logo);
+            draw_brand_badge(p, left, logo_y, logo);
         }
         hits.push(HitRect {
             id: ButtonId::GoHome,
