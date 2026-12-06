@@ -89,8 +89,7 @@ cxx=$toolchain/sysroot/usr/lib/aarch64-linux-android/libc++_shared.so
 aapt2=$tools/aapt2
 zipalign=$tools/zipalign
 apksigner=$tools/apksigner
-d8=$tools/d8
-for required in "$aapt2" "$zipalign" "$apksigner" "$d8" "$readelf" "$strip" "$clang" "$cxx" "$platform"; do
+for required in "$aapt2" "$zipalign" "$tools/lib/apksigner.jar" "$tools/lib/d8.jar" "$readelf" "$strip" "$clang" "$cxx" "$platform"; do
     [[ -f $required ]] || die "Android SDK file is missing: $required"
 done
 command -v javac >/dev/null || die 'javac is not on PATH.'
@@ -223,7 +222,7 @@ fi
 mapfile -t sources < <(find "$here/java" -name '*.java')
 javac --release 8 -nowarn -Xlint:-options -classpath "$platform" -d "$classes" "${sources[@]}"
 mapfile -t compiled < <(find "$classes" -name '*.class')
-"$d8" --release --min-api 26 --lib "$platform" --output "$work" "${compiled[@]}"
+java -cp "$tools/lib/d8.jar" com.android.tools.r8.D8 --release --min-api 26 --lib "$platform" --output "$work" "${compiled[@]}"
 
 manifest=$here/AndroidManifest.xml
 if ((release)); then
@@ -256,8 +255,8 @@ with zipfile.ZipFile(apk, "a") as z:
 PY
 
 "$zipalign" -P 16 -f 4 "$unsigned" "$aligned"
-"$apksigner" sign "${signing[@]}" --v4-signing-enabled false --out "$signed" "$aligned"
-"$apksigner" verify "$signed"
+java -jar "$tools/lib/apksigner.jar" sign "${signing[@]}" --v4-signing-enabled false --out "$signed" "$aligned"
+java -jar "$tools/lib/apksigner.jar" verify "$signed"
 "$zipalign" -c -P 16 4 "$signed"
 mv -f "$signed" "$apk"
 printf '%s\n' "$apk"
