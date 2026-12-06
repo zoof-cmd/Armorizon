@@ -84,6 +84,12 @@ public class ArmorizonActivity extends NativeActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        // If Android killed the restart helper, a cold launcher must not consume a stale
+        // request with its own embedded engine. Only the game activity owns that request.
+        if (!(this instanceof HorizonGameActivity)
+                && new File(getApplicationInfo().nativeLibraryDir, "libhorizon_game.so").isFile()) {
+            new File(getFilesDir(), "launch.json").delete();
+        }
         super.onCreate(savedInstanceState);
         if (savedInstanceState != null) {
             pendingImportDest = savedInstanceState.getString(STATE_IMPORT_DEST);
@@ -382,6 +388,7 @@ public class ArmorizonActivity extends NativeActivity {
      */
     public void restart() {
         startActivity(new Intent(this, RestartActivity.class)
+                .putExtra("play", !(this instanceof HorizonGameActivity))
                 .putExtra(RestartActivity.AFTER, Process.myPid())
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         runOnUiThread(() -> {

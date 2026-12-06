@@ -31,7 +31,10 @@ public class RestartActivity extends Activity {
             if (alive(pid)) {
                 Process.killProcess(pid);
             }
-            startActivity(new Intent(this, ArmorizonActivity.class)
+            boolean launchGame = getIntent().getBooleanExtra("play", false)
+                    && new File(getFilesDir(), "launch.json").isFile()
+                    && new File(getApplicationInfo().nativeLibraryDir, "libhorizon_game.so").isFile();
+            startActivity(new Intent(this, launchGame ? HorizonGameActivity.class : ArmorizonActivity.class)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
             runOnUiThread(() -> {
                 finish();

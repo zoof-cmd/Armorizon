@@ -23,6 +23,30 @@ The APK is `target/android/armorizon-dev-arm64-v8a.apk`. The package is
 the APK for 16 KB pages and signs it with the local key at `$HOME/.android/armorizon-debug.keystore`.
 Keep this key to install later debug builds over an existing copy and preserve its data.
 
+## Подключение Android-сборки zoof-cmd/horizon (Linux)
+
+```sh
+packaging/android/build-apk.sh --fast --game-library /absolute/path/to/libhorizon.so
+```
+
+Нужна библиотека Android NDK для `arm64-v8a`, API 26+, с экспортом `ANativeActivity_onCreate`,
+выравниванием LOAD от 16 КиБ и зависимостями только от системных библиотек и поставляемого
+`libc++_shared.so`. В APK она получает имя `libhorizon_game.so`. `--library` — другой
+параметр: он заменяет сам лаунчер. Без `--game-library` используется встроенная игра.
+
+При нажатии «Играть» закрывается процесс лаунчера. `HorizonGameActivity` (NativeActivity)
+запускает библиотеку игры в процессе `:game`, под тем же UID. Для второй сессии:
+
+- Каталог обмена — `AndroidApp::internal_data_path()` (`getFilesDir()` в Java).
+  Прочитайте и удалите `launch.json` через `launch::take` или совместимую реализацию.
+  Формат: `profile` — ID профиля, `name` — необязательное офлайн-имя, `session` — флаг онлайн-входа.
+- Эталон подготовки путей, рабочей папки и переменных — `enter` в
+  `crates/meridian-android/src/lib.rs`. При `session: true` используйте приватный
+  `launch-session.json` как одноразовый файл сессии, включая `user_type: "ely"`.
+  Не выводите его содержимое в журнал. Переменные процесса лаунчера игра не наследует.
+- По завершении вызовите у activity метод `restart()` и завершите игровой процесс.
+  Android откроет лаунчер. Для обновления библиотеки пересоберите и установите APK с той же подписью.
+
 ## Build a signed release
 
 Set these environment variables in the process that runs the build.

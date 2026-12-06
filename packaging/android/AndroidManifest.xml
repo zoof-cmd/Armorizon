@@ -82,6 +82,14 @@
                 <data android:mimeType="application/octet-stream" />
             </intent-filter>
         </activity>
+        <activity
+            android:name="io.github.zoofcmd.armorizon.HorizonGameActivity"
+            android:process=":game"
+            android:configChanges="orientation|screenSize|keyboardHidden|keyboard|screenLayout|uiMode|smallestScreenSize|density"
+            android:exported="false"
+            android:screenOrientation="sensorLandscape">
+            <meta-data android:name="android.app.lib_name" android:value="horizon_game" />
+        </activity>
         <!-- Serves a diagnostic ZIP to the app the player shares it with (java/,
              DiagnosticsProvider); the authority is the package's, rewritten for release. -->
         <provider

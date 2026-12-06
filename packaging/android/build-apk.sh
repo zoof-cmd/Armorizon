@@ -10,6 +10,7 @@
 # Usage:
 #   packaging/android/build-apk.sh                     # dev APK, release profile
 #   packaging/android/build-apk.sh --fast              # dev APK, fast profile
+#   packaging/android/build-apk.sh --fast --game-library /path/to/libhorizon.so
 #   packaging/android/build-apk.sh --release \
 #       --version-code 2 --version-name 0.1.4          # signed release APK
 #   packaging/android/build-apk.sh --library path/to/libarmorizon.so --output-dir /tmp/out
@@ -22,6 +23,7 @@ set -euo pipefail
 
 profile=release
 library_path=
+game_library=
 output_dir=
 release=0
 version_code=
@@ -36,6 +38,7 @@ while (($#)); do
         --release) release=1; shift ;;
         --fast) profile=fast; shift ;;
         --library) library_path=${2:?--library needs a value}; shift 2 ;;
+        --game-library) game_library=${2:?--game-library needs a value}; shift 2 ;;
         --output-dir) output_dir=${2:?--output-dir needs a value}; shift 2 ;;
         --version-code) version_code=${2:?--version-code needs a value}; shift 2 ;;
         --version-name) version_name=${2:?--version-name needs a value}; shift 2 ;;
@@ -165,6 +168,8 @@ fi
 [[ -f $library_path ]] || die "library not found: $library_path"
 library=$(cd "$(dirname "$library_path")" && pwd)/$(basename "$library_path")
 
+check_activity() {
+local library=$1 header segments segment align
 header=$("$readelf" -h "$library")
 grep -qE 'Machine:[[:space:]]+AArch64' <<<"$header" || die "expected an AArch64 shared library: $library"
 grep -qE 'Type:[[:space:]]+DYN' <<<"$header" || die "expected a shared object: $library"
@@ -176,8 +181,13 @@ for segment in "${segments[@]}"; do
     [[ $align =~ ^[0-9a-fA-F]+$ ]] || die "cannot read LOAD alignment: $segment"
     ((16#$align >= 16384)) || die "LOAD segments must be aligned for 16 KB pages: $segment"
 done
-"$readelf" --dyn-syms --wide "$library" | grep -qE '[[:space:]]GLOBAL[[:space:]]+DEFAULT[[:space:]]+[0-9]+[[:space:]]+ANativeActivity_onCreate$' \
+"$readelf" --dyn-syms --wide "$library" | grep -E '[[:space:]]GLOBAL[[:space:]]+DEFAULT[[:space:]]+[0-9]+[[:space:]]+ANativeActivity_onCreate$' >/dev/null \
     || die 'the library does not export ANativeActivity_onCreate.'
+}
+check_activity "$library"
+if [[ -n $game_library ]]; then
+    check_activity "$game_library"
+fi
 
 [[ -n $output_dir ]] || output_dir=$cargo_output/android
 mkdir -p "$output_dir"
@@ -242,16 +252,16 @@ resources=$work/res.zip
 "$aapt2" compile --dir "$here/res" -o "$resources"
 "$aapt2" link -o "$unsigned" --manifest "$manifest" -I "$platform" "$resources"
 
-python3 - "$unsigned" "$library" "$work/classes.dex" "$java_lib" "$cxx" <<'PY'
+python3 - "$unsigned" "$library" "$work/classes.dex" "$java_lib" "$cxx" "$game_library" <<'PY'
 import sys, zipfile
-apk, *files = sys.argv[1:]
+apk, launcher, dex, helper, cxx, game = sys.argv[1:]
 with zipfile.ZipFile(apk, "a") as z:
-    for path in files:
-        name = path.rsplit("/", 1)[-1]
-        if name.endswith(".dex"):
-            z.write(path, name, compress_type=zipfile.ZIP_DEFLATED)
-        else:
-            z.write(path, "lib/arm64-v8a/" + name, compress_type=zipfile.ZIP_STORED)
+    z.write(dex, "classes.dex", compress_type=zipfile.ZIP_DEFLATED)
+    libs = {"libarmorizon.so": launcher, "libarmorizon_java.so": helper, "libc++_shared.so": cxx}
+    if game:
+        libs["libhorizon_game.so"] = game
+    for name, path in libs.items():
+        z.write(path, "lib/arm64-v8a/" + name, compress_type=zipfile.ZIP_STORED)
 PY
 
 "$zipalign" -P 16 -f 4 "$unsigned" "$aligned"
