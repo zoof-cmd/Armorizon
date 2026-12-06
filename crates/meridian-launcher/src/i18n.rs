@@ -15,6 +15,7 @@ use std::{
 };
 
 const MANIFEST: &str = include_str!("../assets/launcher-languages.json");
+const RUSSIAN: &[u8] = include_bytes!("../../../lang/ru.json");
 const SAVED_FILE: &str = "launcher-language.txt";
 const LANG_DIR: &str = "launcher-lang";
 const RAW_BASE: &str = "https://raw.githubusercontent.com/zoof-cmd/Armorizon";
@@ -826,7 +827,7 @@ pub fn is_cached(root: &Path, language: Language) -> bool {
 /// Bitmask (`1u128 << lang.index()`) of languages already verified on disk in `root`, so callers
 /// do not open and hash language tables on every UI frame.
 pub fn cached_mask(root: &Path) -> u128 {
-    let mut mask = 1u128 << Language::English.index();
+    let mut mask = (1u128 << Language::English.index()) | (1u128 << Language::Russian.index());
     let Ok(entries) = fs::read_dir(root.join(LANG_DIR)) else {
         return mask;
     };
@@ -850,6 +851,9 @@ pub fn cached_mask(root: &Path) -> u128 {
 /// Loads `language`'s table from `<root>/launcher-lang/<code>.json` after checking its size and
 /// SHA-256 against the pinned manifest.
 pub fn load_from_disk(root: &Path, language: Language) -> Result<(), String> {
+    if language == Language::Russian {
+        return if is_loaded(language) { Ok(()) } else { load_table_bytes(language, RUSSIAN) };
+    }
     let Some(entry) = entry_for(language) else {
         return Ok(());
     };
@@ -872,6 +876,9 @@ pub fn fetch(root: &Path, language: Language) -> Result<(), String> {
 }
 
 pub fn fetch_from(base_url: &str, root: &Path, language: Language) -> Result<(), String> {
+    if language == Language::Russian {
+        return load_from_disk(root, language);
+    }
     let Some(entry) = entry_for(language) else {
         return Ok(());
     };
@@ -1084,16 +1091,26 @@ mod tests {
     use std::net::TcpListener;
 
     #[test]
-    fn manifest_covers_every_non_english_language() {
+    fn manifest_covers_every_downloadable_language() {
         let m = manifest();
-        assert_eq!(m.files.len(), Language::ALL.len() - 1);
+        assert_eq!(m.files.len(), Language::ALL.len() - 2);
         for lang in Language::ALL {
-            if lang == Language::English {
+            if matches!(lang, Language::English | Language::Russian) {
                 assert_eq!(download_size(lang), 0);
             } else {
                 assert!(download_size(lang) > 2_000, "{} has no size", lang.code());
             }
         }
+    }
+
+    #[test]
+    fn russian_works_before_first_download() {
+        let root = Path::new("/not-an-installed-language-directory");
+        let lang = Language::Russian;
+        assert!(is_cached(root, lang));
+        assert_ne!(cached_mask(root) & (1u128 << lang.index()), 0);
+        fetch_from("invalid://offline", root, lang).unwrap();
+        assert_eq!(tr_in(lang, "Check for updates"), "Проверить обновления");
     }
 
     #[test]

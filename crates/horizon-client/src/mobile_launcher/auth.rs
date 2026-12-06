@@ -582,7 +582,7 @@ impl MobileLauncher {
                     "Mojang hasn't approved Armorizon's sign-in yet. Play with an offline account until then.",
                 ),
             ),
-            SignIn::Failed(err) => (tr("Sign-in failed"), err.as_str()),
+            SignIn::Failed(err) => (tr("Sign-in failed"), tr(err.as_str())),
             _ => ("", ""),
         };
 

@@ -1,4 +1,13 @@
 {
+  "horizon.no_resources.title": "Файлы игры не подготовлены",
+  "horizon.no_resources.prepare": "Подготовьте их командой horizon-prepare --prepare или укажите папку через --resources <папка>.",
+  "horizon.no_resources.looked_in": "В папке %s нет подготовленных файлов игры",
+  "horizon.no_resources.quit": "Выйти",
+  "horizon.get_the_game.title": "Запустите игру из лаунчера Armorizon",
+  "horizon.get_the_game.about": "Лаунчер Armorizon устанавливает и запускает эту игру. Без подготовленных файлов Minecraft она не запустится.",
+  "horizon.get_the_game.minecraft": "Для Armorizon нужна ваша копия Minecraft: Java Edition. Войдите в аккаунт в лаунчере, чтобы подготовить файлы игры.",
+  "horizon.get_the_game.download": "Скачайте лаунчер по адресу %s и нажмите в нём «Играть».",
+  "horizon.get_the_game.button": "Скачать лаунчер",
   "horizon.extras.header.world": "Мир",
   "horizon.extras.pregen": "Предгенерация чанков",
   "horizon.extras.pregen.tooltip": "Включает /pregen в ваших одиночных мирах и мирах по локальной сети. С включёнными читами используйте /pregen start, чтобы создать область до её исследования. Не включает команду на серверах, к которым вы подключаетесь.",
