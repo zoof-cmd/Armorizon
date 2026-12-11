@@ -1,6 +1,6 @@
 //! Safe ZIP import and export of worlds, resource packs, and shader packs for a profile.
 use std::{
-    fs::{self, File},
+    fs::{self, File, OpenOptions},
     io::{self, BufReader, Read, Write},
     path::{Component, Path, PathBuf},
     time::{SystemTime, UNIX_EPOCH},
@@ -121,6 +121,26 @@ pub(crate) fn copy_zip_atomically(zip_path: &Path, dest: &Path) -> Result<(), St
     })
 }
 
+fn create_world_staging(profile_home: &Path) -> Result<PathBuf, String> {
+    for _ in 0..128 {
+        let mut nonce = [0u8; 16];
+        getrandom::fill(&mut nonce).map_err(|e| format!("Could not stage world import: {e}"))?;
+        let path = profile_home.join(format!(".world-import-{:032x}", u128::from_ne_bytes(nonce)));
+        let mut builder = fs::DirBuilder::new();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::DirBuilderExt;
+            builder.mode(0o700);
+        }
+        match builder.create(&path) {
+            Ok(()) => return Ok(path),
+            Err(e) if e.kind() == io::ErrorKind::AlreadyExists => continue,
+            Err(e) => return Err(format!("Could not stage world import: {e}")),
+        }
+    }
+    Err("Could not allocate a unique world import folder.".into())
+}
+
 /// Validates and extracts a world ZIP (`<= 512 MiB` unpacked) into `<profile_home>/saves/<folder>/`.
 pub fn import_world(
     zip_path: &Path,
@@ -187,12 +207,6 @@ pub fn import_world(
     };
     let saves_dir = profile_home.join("saves");
     fs::create_dir_all(&saves_dir).map_err(|e| format!("Could not create saves folder: {e}"))?;
-    // Staging folders an interrupted import left behind (imports run one at a time).
-    for stale in fs::read_dir(&saves_dir).into_iter().flatten().flatten() {
-        if stale.file_name().to_string_lossy().starts_with(".import-") {
-            let _ = fs::remove_dir_all(stale.path());
-        }
-    }
     let target = unique_child(&saves_dir, &slugify(base_name, "world"), "");
     let folder_name = target
         .file_name()
@@ -200,10 +214,7 @@ pub fn import_world(
         .to_string_lossy()
         .into_owned();
 
-    let mut nonce = [0u8; 8];
-    let _ = getrandom::fill(&mut nonce);
-    let staging = saves_dir.join(format!(".import-{:016x}", u64::from_ne_bytes(nonce)));
-    fs::create_dir_all(&staging).map_err(|e| format!("Could not stage world import: {e}"))?;
+    let staging = create_world_staging(profile_home)?;
 
     let extract_res = (|| -> Result<(), String> {
         let mut written_bytes: u64 = 0;
@@ -294,10 +305,8 @@ pub fn import_resource_pack(
             .name()
             .map_err(|e| format!("Invalid ZIP entry name: {e}"))?;
         let parts = validate_zip_path(&name)?;
-        if !entry.is_dir() && parts.len() == 1 && parts[0] == "pack.mcmeta" {
-            has_pack_mcmeta = true;
-            break;
-        }
+        // Every entry's path is checked: no early exit at the manifest.
+        has_pack_mcmeta |= !entry.is_dir() && parts.len() == 1 && parts[0] == "pack.mcmeta";
     }
     if !has_pack_mcmeta {
         return Err("That ZIP is not a resource pack (missing pack.mcmeta).".into());
@@ -395,7 +404,7 @@ fn zip_dir_recursive(
     prefix: &str,
     options: SimpleFileOptions,
 ) -> io::Result<()> {
-    let mut entries: Vec<_> = fs::read_dir(dir)?.filter_map(Result::ok).collect();
+    let mut entries: Vec<_> = fs::read_dir(dir)?.collect::<io::Result<_>>()?;
     entries.sort_by_key(|e| e.file_name());
     for entry in entries {
         let file_type = entry.file_type()?;
@@ -419,33 +428,6 @@ fn zip_dir_recursive(
         }
     }
     Ok(())
-}
-
-/// World exports kept before a new one is written (the last may still be on its way to a share).
-const KEEP_WORLD_EXPORTS: usize = 1;
-
-/// Deletes half-written exports and all but the newest `keep` world ZIPs: a world can be
-/// gigabytes, and every export used to stay forever.
-fn prune_world_exports(dir: &Path, keep: usize) {
-    let mut zips = Vec::new();
-    for entry in fs::read_dir(dir).into_iter().flatten().flatten() {
-        let name = entry.file_name().to_string_lossy().into_owned();
-        if !name.starts_with("armorizon-world-") {
-            continue;
-        }
-        if name.ends_with(".zip.part") {
-            let _ = fs::remove_file(entry.path());
-        } else if name.ends_with(".zip")
-            && let Some(modified) = entry.metadata().ok().and_then(|m| m.modified().ok())
-        {
-            zips.push((modified, entry.path()));
-        }
-    }
-    zips.sort();
-    let excess = zips.len().saturating_sub(keep);
-    for (_, path) in zips.into_iter().take(excess) {
-        let _ = fs::remove_file(path);
-    }
 }
 
 /// Zips `<profile_home>/saves/<world_folder>` atomically to
@@ -480,17 +462,22 @@ pub fn export_world(
     let exports_dir = root.join("exports");
     fs::create_dir_all(&exports_dir)
         .map_err(|e| format!("Could not create exports folder: {e}"))?;
-    prune_world_exports(&exports_dir, KEEP_WORLD_EXPORTS);
     let secs = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default()
         .as_secs();
     let slug = slugify(world_folder, "world");
-    let dest = exports_dir.join(format!("armorizon-world-{slug}-{secs}.zip"));
-    let part = exports_dir.join(format!("armorizon-world-{slug}-{secs}.zip.part"));
+    let stem = format!("armorizon-world-{slug}-{secs}");
+    let mut nonce = [0u8; 16];
+    getrandom::fill(&mut nonce).map_err(|e| format!("Could not export world: {e}"))?;
+    let part = exports_dir.join(format!(".world-export-{:032x}.part", u128::from_ne_bytes(nonce)));
+    let file = OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&part)
+        .map_err(|e| format!("Could not export world: {e}"))?;
 
     let write_res = (|| -> io::Result<()> {
-        let file = File::create(&part)?;
         let mut writer = ZipWriter::new(file);
         let options = SimpleFileOptions::default().compression_method(CompressionMethod::Deflated);
         zip_dir_recursive(&mut writer, &canon_world, &slug, options)?;
@@ -501,11 +488,31 @@ pub fn export_world(
         let _ = fs::remove_file(&part);
         return Err(format!("Could not export world: {e}"));
     }
-    fs::rename(&part, &dest).map_err(|e| {
-        let _ = fs::remove_file(&part);
-        format!("Could not finalize world export: {e}")
-    })?;
-    Ok(dest)
+    publish_world_export(&part, &exports_dir, &stem)
+}
+
+fn publish_world_export(part: &Path, exports_dir: &Path, stem: &str) -> Result<PathBuf, String> {
+    // Linking publishes the completed file without ever replacing a concurrent export.
+    for n in 1u64.. {
+        let name = if n == 1 {
+            format!("{stem}.zip")
+        } else {
+            format!("{stem}-{n}.zip")
+        };
+        let dest = exports_dir.join(name);
+        match fs::hard_link(part, &dest) {
+            Ok(()) => {
+                let _ = fs::remove_file(part);
+                return Ok(dest);
+            }
+            Err(e) if e.kind() == io::ErrorKind::AlreadyExists => continue,
+            Err(e) => {
+                let _ = fs::remove_file(part);
+                return Err(format!("Could not finalize world export: {e}"));
+            }
+        }
+    }
+    unreachable!()
 }
 
 const ERR_HNMOD: &str = "Native mods (.hnmod) aren't supported on Android — they require desktop Rust compilation. Use a WebAssembly or content .hmod instead.";
@@ -883,6 +890,15 @@ mod tests {
     }
 
     #[test]
+    fn resource_pack_paths_are_checked_past_the_manifest() {
+        let root = scratch();
+        let zip = root.join("pack.zip");
+        make_zip(&zip, &[("pack.mcmeta", b"{}"), ("../evil.txt", b"no")]);
+        assert!(import_resource_pack(&zip, &root, "pack.zip").is_err());
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
     fn rejects_zip_slip_and_missing_level_dat() {
         let root = scratch();
         let bad_zip = root.join("slip.zip");
@@ -901,39 +917,59 @@ mod tests {
     }
 
     #[test]
-    fn old_world_exports_and_stale_import_staging_are_pruned() {
+    fn import_preserves_worlds_named_like_old_staging_even_on_failure() {
         let root = scratch();
-        let exports = root.join("exports");
-        fs::create_dir_all(&exports).unwrap();
-        let base = SystemTime::now();
-        for (i, name) in [
-            "armorizon-world-a-1.zip",
-            "armorizon-world-a-2.zip",
-            "armorizon-world-a-3.zip",
-        ]
-        .iter()
-        .enumerate()
-        {
-            let file = File::create(exports.join(name)).unwrap();
-            file.set_modified(base + std::time::Duration::from_secs(i as u64))
-                .unwrap();
-        }
-        fs::write(exports.join("armorizon-world-a-4.zip.part"), b"half").unwrap();
-        fs::write(exports.join("other.txt"), b"mine").unwrap();
-        prune_world_exports(&exports, 1);
-        let mut left: Vec<_> = fs::read_dir(&exports)
-            .unwrap()
-            .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
-            .collect();
-        left.sort();
-        assert_eq!(left, ["armorizon-world-a-3.zip", "other.txt"]);
-
         let profile = root.join("profile");
-        fs::create_dir_all(profile.join("saves/.import-0123/region")).unwrap();
+        fs::create_dir_all(profile.join("saves/.import-0123456789abcdef/region")).unwrap();
+        fs::write(profile.join("saves/.import-0123456789abcdef/level.dat"), b"precious").unwrap();
+        fs::create_dir_all(profile.join("saves/.import-family")).unwrap();
+        fs::write(profile.join("saves/.import-family/level.dat"), b"mine").unwrap();
         let zip = root.join("w.zip");
         make_zip(&zip, &[("level.dat", b"x")]);
         import_world(&zip, &profile, "W.zip").unwrap();
-        assert!(!profile.join("saves/.import-0123").exists());
+        let bad = root.join("bad.zip");
+        make_zip(&bad, &[("level.dat", b"x"), ("conflict", b"x"), ("conflict/file", b"x")]);
+        assert!(import_world(&bad, &profile, "Bad.zip").is_err());
+        assert_eq!(fs::read(profile.join("saves/.import-0123456789abcdef/level.dat")).unwrap(), b"precious");
+        assert!(profile.join("saves/.import-family/level.dat").is_file());
+        assert!(!profile.join("saves/bad").exists());
+        assert!(fs::read_dir(&profile).unwrap().all(|e| !e.unwrap().file_name().to_string_lossy().starts_with(".world-import-")));
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn export_name_collisions_preserve_existing_files() {
+        let root = scratch();
+        let old = root.join("armorizon-world-test-123.zip");
+        let old2 = root.join("armorizon-world-test-123-2.zip");
+        fs::write(&old, b"first").unwrap();
+        fs::write(&old2, b"second").unwrap();
+        let part = root.join("own.part");
+        fs::write(&part, b"new").unwrap();
+        let result = publish_world_export(&part, &root, "armorizon-world-test-123").unwrap();
+        assert_eq!(result, root.join("armorizon-world-test-123-3.zip"));
+        assert_eq!(fs::read(old).unwrap(), b"first");
+        assert_eq!(fs::read(old2).unwrap(), b"second");
+        assert_eq!(fs::read(result).unwrap(), b"new");
+        assert!(!part.exists());
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn failed_export_preserves_previous_zip() {
+        let root = scratch();
+        let profile = root.join("profile");
+        let world = profile.join("saves/world");
+        fs::create_dir_all(&world).unwrap();
+        fs::write(world.join("level.dat"), b"world").unwrap();
+        let previous = export_world(&root, &profile, "world").unwrap();
+        let bytes = fs::read(&previous).unwrap();
+        // A directory where the exports directory should be cannot be used for a new export.
+        let blocked = root.join("blocked");
+        fs::create_dir_all(&blocked).unwrap();
+        fs::write(blocked.join("exports"), b"not a directory").unwrap();
+        assert!(export_world(&blocked, &profile, "world").is_err());
+        assert_eq!(fs::read(previous).unwrap(), bytes);
         fs::remove_dir_all(root).unwrap();
     }
 
@@ -951,6 +987,10 @@ mod tests {
 
         let exported = export_world(&root, &profile, "My World").unwrap();
         assert!(exported.is_file());
+        let original_export = fs::read(&exported).unwrap();
+        let second_export = export_world(&root, &profile, "My World").unwrap();
+        assert_ne!(exported, second_export);
+        assert_eq!(fs::read(&exported).unwrap(), original_export);
         assert!(
             exported
                 .file_name()

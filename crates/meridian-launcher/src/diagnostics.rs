@@ -123,6 +123,11 @@ fn replace_names(text: &str, names: &[String], with: &str) -> String {
 
 fn redact_segment(segment: &str) -> String {
     let segment = replace_uuids(segment);
+    // A bare bracketed IPv6 address keeps its closing bracket: is_server needs it.
+    if segment.starts_with('[') && is_server(segment.trim_end_matches(['.', ':', '>', '}'])) {
+        let kept = segment.trim_end_matches(['.', ':', '>', '}']).len();
+        return format!("<server>{}", &segment[kept..]);
+    }
     let kept = segment.trim_end_matches(['.', ':', ']', '>', '}']).len();
     let (core, suffix) = segment.split_at(kept);
     let hidden = if core.contains("://")
@@ -206,13 +211,18 @@ fn uuid_len(b: &[u8]) -> Option<usize> {
     (b.len() >= 32 && b[..32].iter().all(u8::is_ascii_hexdigit) && ends(32)).then_some(32)
 }
 
-/// The last `limit` bytes of `path`.
+/// The last `limit` bytes of `path`, from the first whole line when it is cut: a cut can fall
+/// between a secret's label (`access_token=`) and its value, and redaction keys on the label.
 fn tail(path: &Path, limit: u64) -> io::Result<Vec<u8>> {
     let mut file = fs::File::open(path)?;
     let len = file.metadata()?.len();
     file.seek(SeekFrom::Start(len.saturating_sub(limit)))?;
     let mut data = Vec::new();
     file.take(limit).read_to_end(&mut data)?;
+    if len > limit {
+        let start = data.iter().position(|&b| b == b'\n').map_or(data.len(), |i| i + 1);
+        data.drain(..start);
+    }
     Ok(data)
 }
 
@@ -356,6 +366,29 @@ mod tests {
              v6 <server> gone\n\
              wrote [redacted] ok"
         );
+    }
+
+    #[test]
+    fn a_bare_bracketed_ipv6_address_is_hidden() {
+        let (players, profiles) = names();
+        let hide = Hide { players: &players, profiles: &profiles };
+        let out = redact("peer [2001:db8::1] and [2001:db8::1]:25565.", &hide);
+        assert!(!out.contains("2001:db8"), "{out}");
+        assert!(redact("[14:43:18] [main/INFO]: ok", &hide).contains("[14:43:18] [main/INFO]"));
+    }
+
+    #[test]
+    fn a_cut_log_starts_at_a_whole_line() {
+        let dir = std::env::temp_dir().join(format!("meridian-diag-tail-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("latest.log");
+        fs::write(&path, "access_token=SECRETVALUE\nkept line\n").unwrap();
+        // The cut falls inside the label: what is left of that line must not come back.
+        let data = tail(&path, "_token=SECRETVALUE\nkept line\n".len() as u64).unwrap();
+        assert_eq!(data, b"kept line\n");
+        // Uncut, the whole file comes back.
+        assert_eq!(tail(&path, 1 << 20).unwrap().len(), 35);
+        let _ = fs::remove_dir_all(dir);
     }
 
     #[test]
