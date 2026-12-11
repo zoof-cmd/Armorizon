@@ -413,6 +413,9 @@ impl GameSession {
 /// The launcher's backend, implemented by [`Real`].
 pub trait Backend: Send {
     fn account(&self) -> Option<Account>;
+    fn microsoft_configured(&self) -> bool {
+        account::client_id().is_some()
+    }
     /// Starts Microsoft sign-in; [`Self::sign_in`] follows it.
     fn sign_in_microsoft(&mut self);
     /// Starts Ely.by sign-in on a worker. The password and optional OTP
@@ -709,6 +712,7 @@ mod downloads;
 mod ely;
 pub mod files;
 pub mod game_settings;
+pub mod game_update;
 pub mod i18n;
 pub mod launch;
 mod mojang;

@@ -32,6 +32,8 @@ const LOG_LINES: usize = 400;
 
 /// The game log [`Real::game_log`] last read: its path, length and change time, and its lines.
 type LogTail = (PathBuf, u64, Option<std::time::SystemTime>, Vec<String>);
+/// A profile's world list and the `saves/` folder's modification time it was read at.
+type WorldList = (PathBuf, Option<std::time::SystemTime>, Vec<String>);
 
 enum Session {
     Microsoft(account::Account, account::Secrets),
@@ -125,6 +127,9 @@ pub struct Real {
     language_download: Arc<Mutex<LanguageDownload>>,
     language_cached: Arc<Mutex<u128>>,
     log_tail: Mutex<Option<LogTail>>,
+    /// Settings lays out (to draw and to hit-test) every frame: keep file reads off that path.
+    worlds: Mutex<Option<WorldList>>,
+    game_options: Mutex<Option<(String, GameOptions)>>,
     heads: heads::Cache,
     skin_slots: skin_slots::Store,
     profiles: profiles::Store,
@@ -178,6 +183,8 @@ impl Real {
             language_download: Arc::default(),
             language_cached: Arc::new(Mutex::new(lang_cached)),
             log_tail: Mutex::default(),
+            worlds: Mutex::default(),
+            game_options: Mutex::default(),
             heads: heads::Cache::default(),
             skin_slots: skin_slots::Store::default(),
             profiles,
@@ -1251,15 +1258,41 @@ impl Backend for Real {
     }
 
     fn game_options(&self, profile: &str) -> GameOptions {
-        crate::game_settings::load(&crate::profile_dir(&self.root, profile))
+        // The game runs in another process that this one exits for, so while the launcher is
+        // alive the files only change through set_game_options.
+        let mut kept = self.game_options.lock().unwrap();
+        if let Some((p, options)) = &*kept
+            && p == profile
+        {
+            return *options;
+        }
+        let options = crate::game_settings::load(&crate::profile_dir(&self.root, profile));
+        *kept = Some((profile.to_owned(), options));
+        options
     }
 
     fn set_game_options(&mut self, profile: &str, options: GameOptions) -> Result<(), String> {
-        crate::game_settings::save(&crate::profile_dir(&self.root, profile), options)
+        let saved = crate::game_settings::save(&crate::profile_dir(&self.root, profile), options);
+        *self.game_options.lock().unwrap() = None;
+        saved
     }
 
     fn profile_worlds(&self, profile: &str) -> Vec<String> {
-        crate::files::list_worlds(&crate::profile_dir(&self.root, profile))
+        // One stat a frame instead of reading every world: adding, removing or renaming a
+        // world changes the saves folder's modification time.
+        let home = crate::profile_dir(&self.root, profile);
+        let saves = home.join("saves");
+        let modified = fs::metadata(&saves).and_then(|m| m.modified()).ok();
+        let mut kept = self.worlds.lock().unwrap();
+        if let Some((p, m, worlds)) = &*kept
+            && modified.is_some()
+            && (p, *m) == (&saves, modified)
+        {
+            return worlds.clone();
+        }
+        let worlds = crate::files::list_worlds(&home);
+        *kept = Some((saves, modified, worlds.clone()));
+        worlds
     }
 
     fn export_diagnostics(&mut self, extras: &[(&str, String)]) -> Result<PathBuf, String> {

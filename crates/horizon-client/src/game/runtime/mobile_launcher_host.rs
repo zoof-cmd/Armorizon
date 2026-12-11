@@ -150,6 +150,9 @@ pub fn run(root: &std::path::Path) -> Result<bool> {
         started.elapsed().as_millis()
     );
     let mut screen = MobileLauncher::new(Box::new(backend));
+    screen.set_game_updater(horizon_client::launcher_backend::game_update::Updater::new(
+        root.to_path_buf(),
+    ));
     if launch::closed_unexpectedly(root) {
         screen.note(horizon_client::launcher_backend::i18n::tr(
             "The game closed unexpectedly last time.",
@@ -159,7 +162,7 @@ pub fn run(root: &std::path::Path) -> Result<bool> {
     // non-Geist language needs the prepared pack's font sheets (Unifont).
     let gui = UiResources {
         atlas: if screen.needs_full_atlas() {
-            full_atlas(root).unwrap_or_else(|_| HudAtlas::launcher())
+            launcher_font_atlas(root).unwrap_or_else(|_| HudAtlas::launcher())
         } else {
             HudAtlas::launcher()
         },
@@ -212,9 +215,9 @@ pub fn run(root: &std::path::Path) -> Result<bool> {
     host.error.map_or(Ok(host.play), Err)
 }
 
-/// The atlas of the prepared game files, the pack's font sheets in it.
-fn full_atlas(root: &std::path::Path) -> Result<HudAtlas> {
-    Ok(HudAtlas::build(
+/// Load the prepared pack's fonts without building the game HUD.
+fn launcher_font_atlas(root: &std::path::Path) -> Result<HudAtlas> {
+    Ok(HudAtlas::launcher_with_fonts(
         &horizon_assets::resource_source::ResourceSource::directory(launch::resources_dir(root)),
     )?)
 }
@@ -389,6 +392,9 @@ impl Host {
                     eprintln!("Armorizon: no clipboard to copy the game log to");
                 }
             }
+            Some(Action::PasteEly) => {
+                self.screen.paste_ely(android_runtime::paste_text().as_deref());
+            }
             Some(Action::ExportDiagnostics) => self.start_diagnostics_export(),
             Some(Action::PickSkin) => {
                 if !android_runtime::pick_file() {
@@ -416,7 +422,7 @@ impl Host {
     /// built and a renderer made for it (about a second, once), as the loading screen swaps its
     /// atlas. Without one, the launcher's atlas stays, with its modern font.
     fn use_full_atlas(&mut self) {
-        let (Ok(atlas), Some(window)) = (full_atlas(&self.root), self.window.clone()) else {
+        let (Ok(atlas), Some(window)) = (launcher_font_atlas(&self.root), self.window.clone()) else {
             return;
         };
         // A window takes one surface at a time (Android: ERROR_NATIVE_WINDOW_IN_USE_KHR).
@@ -863,9 +869,12 @@ impl Host {
                     Ok(job) => self.pending_open_probe = Some(job),
                     Err(error) => {
                         self.remove_pending_open_files();
-                        self.screen.file_transfer_finished(Some(Err(format!(
-                            "Could not inspect incoming file: {error}"
-                        ))));
+                        self.screen.file_transfer_finished(Some(Err(
+                            horizon_client::launcher_backend::i18n::trf(
+                                "Could not inspect incoming file: {error}",
+                                &[("error", &error.to_string())],
+                            ),
+                        )));
                         self.dirty = true;
                     }
                 }
@@ -884,7 +893,12 @@ impl Host {
         let res = ft
             .job
             .join()
-            .unwrap_or_else(|_| Err("File transfer stopped unexpectedly.".into()));
+            .unwrap_or_else(|_| {
+                Err(horizon_client::launcher_backend::i18n::tr(
+                    "File transfer stopped unexpectedly.",
+                )
+                .into())
+            });
         let outcome = match res {
             Ok(FileTransferOutcome::Message(msg)) => Ok(msg),
             Ok(FileTransferOutcome::ImportedMod {
@@ -902,7 +916,10 @@ impl Host {
                     .map(|n| n.to_string_lossy().into_owned())
                     .unwrap_or_else(|| "world.zip".into());
                 if android_runtime::share_file(&path_str) {
-                    Ok(format!("Exported: {name}"))
+                    Ok(horizon_client::launcher_backend::i18n::trf(
+                        "Exported: {name}",
+                        &[("name", &name)],
+                    ))
                 } else {
                     Err(
                         horizon_client::launcher_backend::i18n::tr("Couldn't open the share sheet")
@@ -940,6 +957,17 @@ impl Host {
             name,
             session: session.is_some(),
         };
+        // A separately built game library doesn't run this crate's `enter`: its profile gets
+        // Vanilla's settings and the launcher's language here, before it starts.
+        let home = profile_dir(&self.root, &launch.profile);
+        if let Err(error) = std::fs::create_dir_all(&home)
+            .and_then(|()| launch::inherit_settings(&self.root, &home))
+            .and_then(|()| {
+                horizon_client::launcher_backend::i18n::apply_to_profile(&self.root, &home)
+            })
+        {
+            eprintln!("Armorizon: profile settings not prepared: {error}");
+        }
         match launch::write(&self.root, &launch, session.as_ref()) {
             Ok(()) => {
                 self.play = true;

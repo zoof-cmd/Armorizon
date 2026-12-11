@@ -33,7 +33,7 @@ public class RestartActivity extends Activity {
             }
             boolean launchGame = getIntent().getBooleanExtra("play", false)
                     && new File(getFilesDir(), "launch.json").isFile()
-                    && new File(getApplicationInfo().nativeLibraryDir, "libhorizon_game.so").isFile();
+                    && GameLibrary.find(this) != null;
             startActivity(new Intent(this, launchGame ? HorizonGameActivity.class : ArmorizonActivity.class)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
             runOnUiThread(() -> {

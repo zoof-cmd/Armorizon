@@ -275,6 +275,15 @@ pub fn save_screenshot(path: &str) -> bool {
 
 /// Armorizon: how the platform puts text on the clipboard (`ArmorizonActivity.copyText`).
 static COPY_TEXT: OnceLock<fn(&str)> = OnceLock::new();
+static PASTE_TEXT: OnceLock<fn() -> Option<String>> = OnceLock::new();
+
+pub fn set_paste_text(read: fn() -> Option<String>) {
+    let _ = PASTE_TEXT.set(read);
+}
+
+pub fn paste_text() -> Option<String> {
+    PASTE_TEXT.get().and_then(|read| read())
+}
 
 /// Sets the platform's clipboard; the first one set stays.
 pub fn set_copy_text(copy: fn(&str)) {

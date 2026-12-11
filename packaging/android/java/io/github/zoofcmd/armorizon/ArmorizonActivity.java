@@ -87,7 +87,7 @@ public class ArmorizonActivity extends NativeActivity {
         // If Android killed the restart helper, a cold launcher must not consume a stale
         // request with its own embedded engine. Only the game activity owns that request.
         if (!(this instanceof HorizonGameActivity)
-                && new File(getApplicationInfo().nativeLibraryDir, "libhorizon_game.so").isFile()) {
+                && GameLibrary.find(this) != null) {
             new File(getFilesDir(), "launch.json").delete();
         }
         super.onCreate(savedInstanceState);
@@ -413,6 +413,15 @@ public class ArmorizonActivity extends NativeActivity {
     }
 
     /** Puts `text` on the clipboard (the launcher's Copy on its game log). */
+    public String pasteText() {
+        ClipboardManager clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+        ClipData clip = clipboard == null ? null : clipboard.getPrimaryClip();
+        if (clip == null || clip.getItemCount() == 0) return null;
+        CharSequence text = clip.getItemAt(0).getText();
+        // Plain text only; never open a clipboard URI or include credentials in a log.
+        return text == null || text.length() > 4096 ? null : text.toString();
+    }
+
     public void copyText(String text) {
         runOnUiThread(() -> {
             ClipboardManager clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);

@@ -1203,7 +1203,7 @@ impl MobileLauncher {
                 value(ui, cy, row_h, Face::Mono, 11.5, version, palette::body());
             }
             if let Some(cy) = rows.next(row_h, row_h) {
-                use crate::launcher_backend::update::State;
+                use crate::launcher_backend::game_update::State;
                 let (id, label, tone) = match self.updates.state() {
                     State::Available(_) => {
                         (ButtonId::OpenUpdates, tr("Update available"), Tone::Banner)
@@ -1863,7 +1863,7 @@ impl MobileLauncher {
                         palette::border_subtle(),
                     );
                 }
-                let fit_k = truncate_to_fit(p, Face::Medium, 10.0, key, col_w);
+                let fit_k = truncate_to_fit(p, Face::Medium, 10.0, tr(key), col_w);
                 p.text_line(
                     Face::Medium,
                     10.0,
@@ -1916,7 +1916,7 @@ impl MobileLauncher {
 /// and `false` uses the danger colour.
 pub(super) fn diagnostics_status(result: &Result<String, String>) -> (String, bool) {
     match result {
-        Ok(file) => (trf("Shared {file}", &[("file", file)]), true),
+        Ok(file) => (trf("Archive created: {file}", &[("file", file)]), true),
         Err(err) => (err.clone(), false),
     }
 }

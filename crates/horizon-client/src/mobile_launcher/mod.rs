@@ -21,7 +21,7 @@ mod tests;
 mod updates;
 mod widgets;
 
-use crate::launcher_backend::update::{Checker as UpdateChecker, State as UpdateState};
+use crate::launcher_backend::game_update::{State as UpdateState, Updater as UpdateChecker};
 use crate::launcher_backend::{
     Account, AppearanceSync, Backend, CapeState, ELY_SKINS, GameOptions, ImportKind, Language,
     LanguageDownload, ModInfo, ModSearch, NEEDS_OWNER, PickedSkin, Profile, ProfileState,
@@ -117,6 +117,7 @@ pub enum Action {
     PickSkin,
     /// Put this on the clipboard (Copy on the game log).
     CopyText(String),
+    PasteEly,
     /// Export redacted diagnostics (game log, crash reports, platform exits) and open the share
     /// sheet ([`MobileLauncher::diagnostics_saved`] takes the outcome).
     ExportDiagnostics,
@@ -198,6 +199,7 @@ enum ButtonId {
     FocusElyUsername,
     FocusElyPassword,
     FocusElyOtp,
+    PasteEly,
     ConfirmEly,
     CancelEly,
     OpenBrowserUrl,
@@ -223,7 +225,11 @@ enum ButtonId {
     CheckUpdates,
     OpenUpdates,
     CloseUpdates,
-    OpenReleasePage,
+    /// Download the offered game build.
+    DownloadGame,
+    CancelGameDownload,
+    /// Play starts the game packaged in the APK again.
+    UseBundledGame,
     OpenCapes,
     CloseCapes,
     RetryCapes,
@@ -310,6 +316,7 @@ enum ClosedDialog {
 /// Interactive Armorizon launcher backed by [`Backend`].
 pub struct MobileLauncher {
     backend: Box<dyn Backend>,
+    microsoft_configured: bool,
     /// Folder holding `horizon.txt` for persisted launcher UI preferences (`None` in unit tests).
     prefs_dir: Option<PathBuf>,
     route: Route,
@@ -487,6 +494,7 @@ impl MobileLauncher {
             .and_then(|dir| ui_theme::preference(dir, ANIMATIONS_KEY))
             .is_none_or(|value| value != "off");
         Self {
+            microsoft_configured: backend.microsoft_configured(),
             backend,
             prefs_dir,
             route: Route::Home,
@@ -725,7 +733,10 @@ impl MobileLauncher {
                 && (matches!(self.backend.capes(), CapeState::Loading)
                     || self.backend.cape_art_pending()))
             || self.diagnostics_exporting
-            || (self.updates_open && self.updates.state() == UpdateState::Checking)
+            || matches!(
+                self.updates.state(),
+                UpdateState::Checking | UpdateState::Downloading { .. }
+            )
             || self.file_busy
             || matches!(
                 self.backend.language_download(),
@@ -765,6 +776,13 @@ impl MobileLauncher {
     /// Clears any active incoming-file confirmation dialog.
     pub fn clear_pending_open(&mut self) {
         self.pending_open = None;
+    }
+
+    /// The game updater for the app's folder; it looks for a newer build at once and the player
+    /// decides whether to download it.
+    pub fn set_game_updater(&mut self, updater: UpdateChecker) {
+        updater.check();
+        self.updates = updater;
     }
 
     /// Whether the incoming-file confirmation dialog is currently displayed.
@@ -853,18 +871,7 @@ impl MobileLauncher {
             return;
         }
         match (self.profile_popup_open, self.route) {
-            _ if self.confirm_free_space
-                || self.confirm_remove_profile.is_some()
-                || self.health_modal_open
-                || self.updates_open
-                || self.cape_modal_open
-                || self.mod_details.is_some()
-                || (self.install_modal_open
-                    && matches!(
-                        self.backend.setup(),
-                        Setup::Running(_) | Setup::Failed { .. }
-                    )) =>
-            {
+            _ if self.modal_open() => {
                 return;
             }
             _ if self.language_popup_open => {
@@ -1055,8 +1062,24 @@ impl MobileLauncher {
         self.ely_otp.clear();
     }
 
+    /// A dialog covers the page: drags, typing and Enter must not reach what is under it.
+    fn modal_open(&self) -> bool {
+        self.pending_open.is_some()
+            || self.confirm_free_space
+            || self.confirm_remove_profile.is_some()
+            || self.health_modal_open
+            || self.updates_open
+            || self.cape_modal_open
+            || self.mod_details.is_some()
+            || (self.install_modal_open
+                && matches!(
+                    self.backend.setup(),
+                    Setup::Running(_) | Setup::Failed { .. }
+                ))
+    }
+
     fn active_text_mut(&mut self) -> Option<&mut String> {
-        if self.profile_popup_open {
+        if self.profile_popup_open || self.modal_open() {
             return None;
         }
         if self.profile_rename.is_some() {
@@ -1141,6 +1164,26 @@ impl MobileLauncher {
         }
     }
 
+    /// Clipboard text is field data, not keyboard events (a newline must never submit).
+    pub fn paste_ely(&mut self, text: Option<&str>) {
+        if self.auth_form != Some(AuthForm::Ely) {
+            return;
+        }
+        let value = text.unwrap_or("");
+        let value = if self.ely_field == ElyField::Password { value } else { value.trim() };
+        if value.is_empty() || value.chars().any(|ch| !self.char_allowed_for_active(ch))
+            || value.chars().count() > self.max_chars_for_active()
+        {
+            self.ely_error = Some(tr("No suitable text to paste.").into());
+            return;
+        }
+        if let Some(field) = self.active_text_mut() {
+            field.clear();
+            field.push_str(value);
+            self.ely_error = None;
+        }
+    }
+
     /// A line for the player on the screen's status note (the last game closed unexpectedly).
     pub fn note(&mut self, text: impl Into<String>) {
         self.status_note = Some(text.into());
@@ -1166,6 +1209,9 @@ impl MobileLauncher {
     }
 
     fn submit_active_form(&mut self) {
+        if self.modal_open() {
+            return;
+        }
         if self.profile_rename.is_some() {
             self.handle_button(ButtonId::SaveRenameProfile);
             return;
@@ -1305,7 +1351,14 @@ impl MobileLauncher {
         if !matches!(id, ButtonId::OpenHealthModal | ButtonId::ExportDiagnostics) {
             self.health_modal_open = false;
         }
-        self.updates_open = matches!(id, ButtonId::OpenUpdates | ButtonId::CheckUpdates);
+        self.updates_open = matches!(
+            id,
+            ButtonId::OpenUpdates
+                | ButtonId::CheckUpdates
+                | ButtonId::DownloadGame
+                | ButtonId::CancelGameDownload
+                | ButtonId::UseBundledGame
+        );
         if !matches!(
             id,
             ButtonId::OpenCapes
@@ -1424,9 +1477,11 @@ impl MobileLauncher {
             }
             ButtonId::CheckUpdates => self.updates.check(),
             ButtonId::OpenUpdates | ButtonId::CloseUpdates => {}
-            ButtonId::OpenReleasePage => {
-                if let UpdateState::Available(offer) = self.updates.state() {
-                    return Some(Action::OpenUrl(offer.url));
+            ButtonId::DownloadGame => self.updates.download(),
+            ButtonId::CancelGameDownload => self.updates.cancel(),
+            ButtonId::UseBundledGame => {
+                if let Err(error) = self.updates.use_bundled() {
+                    self.note(error);
                 }
             }
             ButtonId::OpenCapes => {
@@ -1583,6 +1638,7 @@ impl MobileLauncher {
             ButtonId::FocusElyUsername => self.ely_field = ElyField::Username,
             ButtonId::FocusElyPassword => self.ely_field = ElyField::Password,
             ButtonId::FocusElyOtp => self.ely_field = ElyField::Otp,
+            ButtonId::PasteEly => return Some(Action::PasteEly),
             ButtonId::ConfirmEly => self.submit_ely(),
             ButtonId::CancelEly => {
                 self.auth_form = None;
@@ -1729,7 +1785,7 @@ impl MobileLauncher {
                 // "Profile 1", "Profile 2"...: the first name no profile has (its folder is made
                 // unique by `profile_id`).
                 let name = (1..)
-                    .map(|n| format!("Profile {n}"))
+                    .map(|n| trf("Profile {n}", &[("n", &n.to_string())]))
                     .find(|name| profiles.iter().all(|p| !p.name.eq_ignore_ascii_case(name)))
                     .unwrap_or_default();
                 match self.backend.create_profile(&name, None, &[]) {
@@ -2899,7 +2955,8 @@ impl MobileLauncher {
                     true,
                 ),
                 Setup::Ready => ("MC 26.3".to_owned(), col_success, false),
-                Setup::Needed => ("MC 26.3".to_owned(), palette::muted(), false),
+                // Said in words, not only by the dot's colour.
+                Setup::Needed => (tr("MC 26.3 · not installed").to_owned(), palette::muted(), false),
             };
         let chip_h = (top_h - 16.0).clamp(22.0, 26.0);
         let chip_y = y0 + ((top_h - chip_h) * 0.5).round();
@@ -2969,9 +3026,19 @@ impl MobileLauncher {
         let nav_min_x = left + logo + 10.0;
         let nav_max_x = chip_x - 10.0;
         let avail_nav = (nav_max_x - nav_min_x).max(0.0);
+        // Items as wide as the longest translated label needs (icon, gap, text, padding), so a
+        // label is whole or, when even that can't fit, every item shows its icon alone: never a
+        // row of "Hom…", "Prof…".
+        let label_room = [tr("Home"), tr("Profiles"), tr("Skins"), tr("Settings")]
+            .iter()
+            .map(|l| ui.ro().measure(Face::SemiBold, 12.0, l))
+            .fold(0.0_f32, f32::max);
+        let want_w = (label_room + 16.0 + 15.0 + 6.0 + 2.0).ceil().max(88.0);
         let item_w = ((avail_nav - 6.0 - 3.0 * gap) * 0.25)
             .floor()
-            .clamp(54.0, 88.0);
+            .min(want_w)
+            .max(54.0);
+        let nav_labels = item_w >= want_w;
         let nav_w = 4.0 * item_w + 3.0 * gap + 6.0;
         let pill_x = ((x0 + x1 - nav_w) * 0.5)
             .round()
@@ -2989,7 +3056,8 @@ impl MobileLauncher {
                     w,
                     chip_h,
                     Tone::Banner,
-                    &format!("↑ {}", offer.version),
+                    // "nightly-2026-12-07-abc" reads "↑ 12-07": the build's day.
+                    &format!("↑ {}", offer.tag.get(13..18).unwrap_or(&offer.tag)),
                 );
             }
         }
@@ -3034,6 +3102,7 @@ impl MobileLauncher {
         let mut piece = None;
         for (i, (id, icon, label, active)) in nav_items.into_iter().enumerate() {
             let x = nav_x + i as f32 * (item_w + gap);
+            let label = if nav_labels { label } else { "" };
             let drawn = draw_nav_item(ui, hits, id, x, nav_y, item_w, nav_h, active, icon, label);
             piece = piece.or(drawn);
         }

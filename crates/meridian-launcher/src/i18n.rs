@@ -976,6 +976,28 @@ pub fn sync_game_language(root: &Path, prev: Language, language: Language) {
     }
 }
 
+/// Before a game starts in `profile_home`: gives its `options.txt` the launcher's language once
+/// per launcher language, so a first game (no file yet, or the game's own `en_us` default) speaks
+/// the launcher's language, while a language the player later picks in the game is kept until
+/// the launcher's language changes again.
+pub fn apply_to_profile(root: &Path, profile_home: &Path) -> io::Result<()> {
+    const MARK: &str = "launcher-language-applied.txt";
+    let language = saved_language(root);
+    let Some(game_code) = language.game_code() else {
+        return Ok(());
+    };
+    let mark = profile_home.join(MARK);
+    if fs::read_to_string(&mark).is_ok_and(|applied| applied.trim() == language.code()) {
+        return Ok(());
+    }
+    let options = profile_home.join("options.txt");
+    if language != Language::English || options.is_file() {
+        write_options_lang(&options, None, game_code)?;
+    }
+    crate::sources::write_file(&mark, format!("{}\n", language.code()).as_bytes())
+        .map_err(io::Error::other)
+}
+
 fn write_options_lang(path: &Path, prev_code: Option<&str>, game_code: &str) -> io::Result<()> {
     let lang_line = format!("lang:{game_code}");
     let out = match fs::read_to_string(path) {
@@ -1182,6 +1204,35 @@ mod tests {
             fs::read_to_string(root.join("options.txt")).unwrap(),
             "version:4892\nlang:ja_jp\n"
         );
+        let _ = fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn a_profile_starts_in_the_launcher_language_once_then_keeps_the_players_choice() {
+        let root = std::env::temp_dir().join(format!("armorizon-lang-apply-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        let profile = root.join("profiles/fresh");
+        fs::create_dir_all(&profile).unwrap();
+        fs::write(root.join(SAVED_FILE), "ru\n").unwrap();
+        // The game's own first-run default is replaced, other options stay.
+        fs::write(profile.join("options.txt"), "version:4892\nfov:0.5\nlang:en_us\n").unwrap();
+        apply_to_profile(&root, &profile).unwrap();
+        assert_eq!(
+            fs::read_to_string(profile.join("options.txt")).unwrap(),
+            "version:4892\nfov:0.5\nlang:ru_ru\n"
+        );
+        // The player switches the game to English: the next start leaves it.
+        fs::write(profile.join("options.txt"), "version:4892\nlang:en_us\n").unwrap();
+        apply_to_profile(&root, &profile).unwrap();
+        assert_eq!(
+            fs::read_to_string(profile.join("options.txt")).unwrap(),
+            "version:4892\nlang:en_us\n"
+        );
+        // A profile with no options yet gets a file with the language.
+        let empty = root.join("profiles/empty");
+        fs::create_dir_all(&empty).unwrap();
+        apply_to_profile(&root, &empty).unwrap();
+        assert!(fs::read_to_string(empty.join("options.txt")).unwrap().contains("lang:ru_ru"));
         let _ = fs::remove_dir_all(root);
     }
 

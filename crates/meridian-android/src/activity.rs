@@ -16,7 +16,9 @@ fn with_activity<R>(
     let vm = unsafe { jni::JavaVM::from_raw(app.vm_as_ptr().cast()) }.ok()?;
     let mut env = vm.attach_current_thread_permanently().ok()?;
     let activity = unsafe { JObject::from_raw(app.activity_as_ptr().cast()) };
-    let result = f(&mut env, &activity);
+    // The thread stays attached, so its local references would only go when it ends: every
+    // call's strings and results go with a frame of their own.
+    let result = env.with_local_frame(16, |env| f(env, &activity));
     if env.exception_check().unwrap_or(false) {
         let _ = env.exception_describe();
         let _ = env.exception_clear();
@@ -134,6 +136,18 @@ pub(crate) fn exit_reasons() -> String {
     .unwrap_or_default()
 }
 
+pub(crate) fn paste_text() -> Option<String> {
+    with_activity(|env, activity| {
+        env.with_local_frame(4, |env| {
+            let text = env.call_method(activity, "pasteText", "()Ljava/lang/String;", &[])?.l()?;
+            if text.is_null() {
+                return Ok(None);
+            }
+            Ok(Some(String::from(env.get_string(&JString::from(text))?)))
+        })
+    }).flatten()
+}
+
 /// `ArmorizonActivity.shareFile`: the share sheet for the diagnostic ZIP at `path`; false where the
 /// activity won't serve it.
 pub(crate) fn share_file(path: &str) -> bool {
@@ -225,11 +239,13 @@ pub(crate) fn dns_servers() -> Vec<std::net::SocketAddr> {
             let len = env.get_array_length(&array)?;
             let mut out = Vec::with_capacity(len.max(0) as usize);
             for idx in 0..len {
-                let item = env.get_object_array_element(&array, idx)?;
+                let item = JString::from(env.get_object_array_element(&array, idx)?);
                 if item.is_null() {
                     continue;
                 }
-                let text: String = env.get_string(&JString::from(item))?.into();
+                let text: String = env.get_string(&item)?.into();
+                // One reference per server at a time, however many the link has.
+                env.delete_local_ref(item)?;
                 if let Some(addr) = horizon_protocol::parse_dns_host(&text) {
                     out.push(addr);
                 }

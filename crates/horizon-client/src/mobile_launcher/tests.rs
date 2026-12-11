@@ -109,6 +109,9 @@ impl Default for StubBackend {
 }
 
 impl Backend for StubBackend {
+    fn microsoft_configured(&self) -> bool {
+        true
+    }
     fn capes(&self) -> CapeState {
         CapeState::Ready(self.capes.clone())
     }
@@ -1666,6 +1669,30 @@ fn home_shows_the_game_log_and_copies_the_level_chosen() {
 }
 
 #[test]
+fn a_dialog_keeps_typing_and_enter_from_the_field_under_it() {
+    let mut l = MobileLauncher::new(Box::new(StubBackend {
+        accounts: vec![Account::Offline {
+            name: "Steve".into(),
+        }],
+        active: Some(0),
+        setup: Setup::Ready,
+        ..StubBackend::default()
+    }));
+    let size = [914, 411];
+    click_button(&mut l, size, ButtonId::OpenSettings);
+    click_button(&mut l, size, ButtonId::FocusGameArgs);
+    l.typed("--a");
+    l.health_modal_open = true;
+    assert!(!l.wants_text(), "no keyboard for a field under a dialog");
+    l.typed("b\n");
+    l.backspace();
+    assert_eq!(l.game_args_draft, "--a");
+    assert_eq!(l.backend().game_args(), "", "Enter under a dialog saved nothing");
+    l.health_modal_open = false;
+    assert!(l.wants_text());
+}
+
+#[test]
 fn settings_keeps_game_arguments_and_links_about() {
     let mut l = MobileLauncher::new(Box::new(StubBackend {
         accounts: vec![Account::Offline {
@@ -2324,6 +2351,22 @@ fn a_release_build_without_a_game_owner_says_why_on_the_offline_and_ely_forms() 
 }
 
 #[test]
+fn welcome_without_microsoft_offers_ely_directly_and_respects_the_owner_gate() {
+    let size = [856, 384];
+    for allowed in [true, false] {
+        let mut launcher = MobileLauncher::new(Box::new(StubBackend {
+            allowed, ..StubBackend::default()
+        }));
+        launcher.microsoft_configured = false;
+        let buttons = shown(&launcher, size);
+        assert!(!buttons.contains(&ButtonId::SignInMicrosoft));
+        assert!(!buttons.contains(&ButtonId::ToggleMoreAuth));
+        assert_eq!(buttons.contains(&ButtonId::OpenElyEntry), allowed);
+        assert_eq!(buttons.contains(&ButtonId::OpenOfflineEntry), allowed);
+    }
+}
+
+#[test]
 fn release_build_welcome_gates_offline_until_a_game_owner_signs_in() {
     use crate::launcher_backend::NEEDS_OWNER;
     let mut gated = MobileLauncher::new(Box::new(StubBackend {
@@ -2813,12 +2856,12 @@ fn settings_diagnostics_row_requests_export_and_shows_outcome() {
     assert_eq!(l.handle_button(ButtonId::ExportDiagnostics), None);
     draw(&l, size);
 
-    // Success outcome: "Shared <file name>", moving() clears, and Export is available again.
+    // The archive exists even if the player cancels the Android share sheet.
     l.diagnostics_saved(Ok("armorizon-diagnostics-123.zip".into()));
     assert!(!l.moving());
     assert_eq!(
         super::settings::diagnostics_status(l.diagnostics.as_ref().unwrap()),
-        ("Shared armorizon-diagnostics-123.zip".into(), true)
+        ("Archive created: armorizon-diagnostics-123.zip".into(), true)
     );
     assert!(shown(&l, size).contains(&ButtonId::ExportDiagnostics));
     for size in [[856, 384], [914, 411], [1040, 700]] {

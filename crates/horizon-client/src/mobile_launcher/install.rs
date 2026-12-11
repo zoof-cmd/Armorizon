@@ -264,8 +264,14 @@ impl MobileLauncher {
         let min_lbl = tr("Minimize");
         let raw_cancel_w = ui.ro().measure(Face::Medium, ui_theme::sizes().ui, cancel_lbl) + 24.0;
         let raw_min_w = ui.ro().measure(Face::Medium, ui_theme::sizes().ui, min_lbl) + 24.0;
-        let cancel_w = raw_cancel_w.clamp(92.0, (inner_w - btn_gap - 72.0).max(80.0));
-        let min_w = raw_min_w.clamp(72.0, (inner_w - btn_gap - cancel_w).max(60.0));
+        // max then min, not clamp: on a very narrow card the upper bound falls below the lower
+        // one, where f32::clamp panics; the room left wins.
+        let cancel_w = raw_cancel_w
+            .max(92.0)
+            .min((inner_w - btn_gap - 72.0).max(80.0));
+        let min_w = raw_min_w
+            .max(72.0)
+            .min((inner_w - btn_gap - cancel_w).max(60.0));
         let cancel_x = inner_x + inner_w - cancel_w;
         let min_x = cancel_x - btn_gap - min_w;
         draw_button(

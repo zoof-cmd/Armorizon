@@ -283,7 +283,13 @@ impl MobileLauncher {
         let search_w = 32.0;
         let search_gap = 6.0;
         let seg_avail = (iw - left_used - copy_w - copy_gap - search_w - search_gap).max(84.0);
-        let seg_w = 204.0_f32.min(seg_avail);
+        // Wide enough that the longest translated level ("Предупреждения") keeps the size of
+        // its neighbours instead of shrinking alone; capped by the room the header has.
+        let level_w = [tr("All"), tr("Warn"), tr("Error")]
+            .iter()
+            .map(|l| ui.ro().measure(Face::SemiBold, ui_theme::sizes().ui, l))
+            .fold(0.0_f32, f32::max);
+        let seg_w = (3.0 * (level_w + 12.0) + 6.0).ceil().max(204.0).min(seg_avail);
         let seg_x = ix + iw - seg_w;
         let copy_x = seg_x - copy_w - copy_gap;
         self.draw_log_search_icon(

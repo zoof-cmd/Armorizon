@@ -259,6 +259,7 @@ fn android_main(app: AndroidApp) {
     horizon_client_render::android_runtime::set_pick_import(activity::pick_import);
     horizon_client_render::android_runtime::set_save_screenshot(activity::save_screenshot);
     horizon_client_render::android_runtime::set_copy_text(activity::copy_text);
+    horizon_client_render::android_runtime::set_paste_text(activity::paste_text);
     horizon_client_render::android_runtime::set_ime_height(activity::ime_height);
     horizon_client_render::android_runtime::set_safe_insets(activity::safe_insets);
     horizon_client_render::android_runtime::set_share_file(activity::share_file);
@@ -338,6 +339,10 @@ fn enter(home: &Path, launch: &Launch) -> bool {
         eprintln!("Armorizon: profile {} keeps the default settings: {error}", launch.profile);
     }
     launch::seed_builtin_mods(home, &dir);
+    // The game speaks the launcher's language from its first start.
+    if let Err(error) = horizon_client::launcher_backend::i18n::apply_to_profile(home, &dir) {
+        eprintln!("Armorizon: game language not set for {}: {error}", launch.profile);
+    }
     // SAFETY: no thread of ours reads the environment yet: the game has not started.
     unsafe {
         std::env::set_var("HORIZON_RESOURCES", launch::resources_dir(home));

@@ -92,7 +92,9 @@ impl MobileLauncher {
         } else {
             42.0
         };
-        let body_h = if allowed {
+        let body_h = if allowed && !self.microsoft_configured {
+            btn_h * 2.0 + gap
+        } else if allowed {
             btn_h + gap + btn_h + gap + more_h
         } else {
             btn_h + gap + note_h
@@ -138,16 +140,33 @@ impl MobileLauncher {
         }
         cy += title_block;
 
+        if !self.microsoft_configured && !allowed {
+            if let Some(p) = ui.paint() {
+                let reason = tr("This build needs Microsoft sign-in, but it is not configured.");
+                for (i, line) in wrap_lines(p, Face::Regular, ui_theme::small(), reason, inner_w)
+                    .iter().enumerate()
+                {
+                    p.text_line(Face::Regular, ui_theme::small(), note_h, inner_x,
+                        cy + i as f32 * note_h, palette::text(), line);
+                }
+            }
+            return;
+        }
+        let (primary, label) = if self.microsoft_configured {
+            (ButtonId::SignInMicrosoft, tr("Sign in with Microsoft"))
+        } else {
+            (ButtonId::OpenElyEntry, tr("Sign in with Ely.by"))
+        };
         draw_button(
             ui,
             hits,
-            ButtonId::SignInMicrosoft,
+            primary,
             inner_x,
             cy,
             inner_w,
             btn_h,
             Tone::Primary,
-            tr("Sign in with Microsoft"),
+            label,
         );
         cy += btn_h + gap;
 
@@ -185,6 +204,9 @@ impl MobileLauncher {
         );
         cy += btn_h + gap;
 
+        if !self.microsoft_configured {
+            return;
+        }
         if self.show_more_auth {
             let half_w = (inner_w - 10.0) * 0.5;
             let sub_h = if compact_v { 42.0 } else { 48.0 };
@@ -416,7 +438,19 @@ impl MobileLauncher {
         let inner_x = card_x + pad_x;
         let inner_w = (card_w - pad_x * 2.0).max(0.0);
 
-        let needed_h: f32 = pad_y * 2.0 + hdr_h + gap + (field_h + gap) * 2.0 + btn_h;
+        // The error gets its own wrapped lines under the title: a translated message is often
+        // longer than the room beside it, and a cut-off "Введите имя пользовате…" says nothing.
+        let err_line_h = 18.0;
+        let err_lines = self.ely_error.as_deref().map_or_else(Vec::new, |err| {
+            wrap_lines(ui.ro(), Face::Regular, ui_theme::small(), err, inner_w)
+        });
+        let err_h = if err_lines.is_empty() {
+            0.0
+        } else {
+            err_lines.len() as f32 * err_line_h + 4.0
+        };
+        let needed_h: f32 =
+            pad_y * 2.0 + hdr_h + err_h + gap + (field_h + gap) * 2.0 + btn_h;
         let card_h = needed_h.min(avail_h);
         let cy_top = y + ((avail_h - card_h) * 0.5).max(0.0).round();
         draw_plate(ui, card_x, cy_top, card_w, card_h, palette::border());
@@ -424,6 +458,7 @@ impl MobileLauncher {
         let first_hit = hits.len();
         let field_top = pad_y
             + hdr_h
+            + err_h
             + gap
             + if self.ely_field == ElyField::Username {
                 0.0
@@ -445,23 +480,19 @@ impl MobileLauncher {
                 palette::text(),
                 ely_title,
             );
-            if let Some(err) = &self.ely_error {
-                let title_w = p.measure(Face::SemiBold, title_sz, ely_title);
-                let err_room = (inner_w - title_w - 14.0).max(80.0);
-                let fit = truncate_to_fit(p, Face::Regular, ui_theme::small(), err, err_room);
-                let ew = p.measure(Face::Regular, ui_theme::small(), &fit);
+            for (i, line) in err_lines.iter().enumerate() {
                 p.text_line(
                     Face::Regular,
                     ui_theme::small(),
-                    hdr_h,
-                    inner_x + inner_w - ew,
-                    cy,
+                    err_line_h,
+                    inner_x,
+                    cy + hdr_h + 2.0 + i as f32 * err_line_h,
                     col_danger,
-                    &fit,
+                    line,
                 );
             }
         }
-        cy += hdr_h + gap;
+        cy += hdr_h + err_h + gap;
 
         draw_input_box(
             ui,
@@ -512,14 +543,17 @@ impl MobileLauncher {
         );
         cy += field_h + gap;
 
-        let back_w = 116.0_f32.min(inner_w * 0.30);
+        let back_w = 100.0_f32.min(inner_w * 0.27);
+        let paste_w = 94.0_f32.min(inner_w * 0.27);
+        draw_button(ui, hits, ButtonId::PasteEly, inner_x, cy, paste_w, btn_h,
+            Tone::Secondary, tr("Paste"));
         draw_button(
             ui,
             hits,
             ButtonId::ConfirmEly,
-            inner_x,
+            inner_x + paste_w + 8.0,
             cy,
-            inner_w - back_w - 10.0,
+            inner_w - back_w - paste_w - 18.0,
             btn_h,
             Tone::Primary,
             tr("Sign In"),
