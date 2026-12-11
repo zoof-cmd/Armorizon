@@ -1124,6 +1124,11 @@ impl HudAtlas {
     pub fn launcher() -> Self {
         Self::text_only(2048, 1092, 1024)
     }
+    /// The launcher's drawing surface with the pack's bitmap and Unicode fonts.
+    /// Don't decode world textures or reserve game HUD slots just to draw the menu.
+    pub fn launcher_with_fonts(root: &ResourceSource) -> Result<Self> {
+        Self::pack(root, root, &["font"], false, false)
+    }
     fn text_only(width: u32, height: u32, text_rows: u32) -> Self {
         let glyph_top = text_rows + 4;
         let mut pixels = vec![0u8; (width * height * 4) as usize];
@@ -1255,11 +1260,16 @@ impl HudAtlas {
         full: bool,
         mod_image: bool,
     ) -> Result<Self> {
+        let timer = std::time::Instant::now();
+        let mark = |stage: &str| {
+            eprintln!("Armorizon: atlas {stage} at {} ms", timer.elapsed().as_millis());
+        };
         let textures = "assets/minecraft/textures";
         let mut files = Vec::new();
         for folder in folders {
             walk(root, &format!("{textures}/{folder}"), &mut files);
         }
+        mark(&format!("walk ({} files)", files.len()));
         if folders.contains(&"font") {
             let mut seen: HashSet<String> = files.iter().cloned().collect();
             files.extend(
@@ -1267,6 +1277,7 @@ impl HudAtlas {
                     .into_iter()
                     .filter(|p| seen.insert(p.clone())),
             );
+            mark(&format!("font sheets ({} files)", files.len()));
         }
         // Native and content resources may use any namespace in the resolved pack.
         for namespace in root
@@ -1496,6 +1507,7 @@ impl HudAtlas {
                 .flat_map(|h| h.join().unwrap_or_default())
                 .collect()
         });
+        mark(&format!("decode ({} images)", decoded.len()));
         let mut flags = HashMap::new();
         let mut gui_sizes = HashMap::new();
         let mut animated: Vec<String> = Vec::new();
@@ -1613,6 +1625,8 @@ impl HudAtlas {
                 })
                 .collect();
             images.push((MISSING_SPRITE.into(), 16, 16, missing));
+        } else {
+            images.push(("horizon/ui-text".into(), 2048, 1024, Vec::new()));
         }
         // Blurred sprites are sampled linearly in the atlas (screen.wgsl): a
         // border wrapped from their own edges keeps the filter off their
@@ -1630,7 +1644,14 @@ impl HudAtlas {
             images.push(("horizon/recipes/settings".to_owned(), width, height, rgba));
         }
         images.sort_by(|a, b| b.2.cmp(&a.2).then(b.1.cmp(&a.1)));
-        let limit = atlas_limit();
+        // The launcher builds its atlas *before* starting the renderer on this thread.
+        // Waiting for that renderer here always times out on a cold Android launch.
+        let limit = if full {
+            atlas_limit()
+        } else {
+            let side = GPU_TEXTURE_SIDE.load(std::sync::atomic::Ordering::Relaxed);
+            if side == 0 { 4096 } else { limit_for(side) }
+        };
         let (width, placements, glyph_region) =
             Self::layout_leaving_out(&mut images, &mut animated, &cit_names, limit)
                 .or_else(|error| -> Result<_> {
@@ -1673,6 +1694,7 @@ impl HudAtlas {
                 })?;
         let height = atlas_height(glyph_region, limit);
         log::info!("HUD atlas: {width}x{height} px");
+        mark(&format!("layout ({} images, {width}x{height})", images.len()));
         let mut pixels = vec![0u8; (width * height * 4) as usize];
         let mut sprites = HashMap::new();
         let mut translucent = HashSet::new();
@@ -1710,6 +1732,7 @@ impl HudAtlas {
         // Every animated sprite animates: the packed strip is the raw first
         // frame, while the mcmeta's frame list may start anywhere, so each
         // animation's frame(0) overwrites its atlas rect before drawing.
+        mark("copy");
         let mut loaded = crate::sprites::Sprites::new(root.clone());
         let mut sprite_animations = Vec::new();
         animated.sort();
@@ -1764,9 +1787,11 @@ impl HudAtlas {
                 .collect();
             crate::paged_maps::build((width, height), &mapped, limit)
         };
+        mark("animations");
         let white = sprites["horizon/white"];
         let glint = Self::glint_texture(root, defaults, "enchanted_glint_item");
         let glint_armor = Self::glint_texture(root, defaults, "enchanted_glint_armor");
+        mark("glint");
         let font = crate::font::Font::load_over(
             root,
             defaults,
@@ -1776,11 +1801,15 @@ impl HudAtlas {
             (glyph_region, height - glyph_region),
             white,
         );
+        mark("font");
+        let galactic = galactic_widths(&sprites, &pixels, width, height);
+        let pictures = std::sync::Mutex::new(pictures::Cache::new(root, defaults));
+        mark("done");
         Ok(Self {
-            pictures: std::sync::Mutex::new(pictures::Cache::new(root, defaults)),
+            pictures,
             revision: Self::next_revision(),
             material_maps: std::sync::Arc::new(material_maps),
-            galactic_widths: galactic_widths(&sprites, &pixels, width, height),
+            galactic_widths: galactic,
             pixels,
             packed: None,
             width,
@@ -5304,6 +5333,19 @@ texture=wide",
         assert!(glyph.rect.is_some(), "text draws, not the missing glyph");
         assert!(glyph.advance > 0.0);
     }
+    #[test]
+    fn launcher_font_atlas_keeps_glyphs_and_ui_canvas_but_not_game_slots() {
+        let root = two_glyph_font("launcher");
+        write_png(&root, "item/unused", 16, 16);
+        let atlas = HudAtlas::launcher_with_fonts(&ResourceSource::directory(root.clone())).unwrap();
+        let _ = fs::remove_dir_all(root);
+        assert!(atlas.font.glyph('a').rect.is_some());
+        let canvas = &atlas.sprites["horizon/ui-text"];
+        assert_eq!((canvas.w, canvas.h), (2048, 1024));
+        assert!(!atlas.sprites.contains_key("item/unused"));
+        assert!(!atlas.sprites.contains_key("horizon/world-icon0"));
+    }
+
     #[test]
     fn the_fonts_only_atlas_measures_text_like_the_full_one() {
         let root = two_glyph_font("atlas");
