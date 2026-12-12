@@ -1,0 +1,23 @@
+name: Publish installable APK
+on:
+  push:
+    branches: [release/publish-installable-apk]
+    paths: [.github/workflows/publish-existing-apk.yml]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Verify and attach signed APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: zoof-cmd/Armorizon
+        run: |
+          set -euo pipefail
+          name=armorizon-dev-arm64-v8a.apk
+          gh release download v0.1.4-dev --pattern "$name.xz"
+          xz -d "$name.xz"
+          echo "0c107a24a880c1dd06559fa8df729325c61356ca99b4badc1fb258eb2ca66650  $name" | sha256sum -c -
+          gh release upload v0.1.4-dev "$name"
